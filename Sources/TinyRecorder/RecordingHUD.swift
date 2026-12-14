@@ -74,7 +74,7 @@ final class RecordingHUDController {
         // HUD vibrancy material on earlier systems.
         if #available(macOS 26.0, *) {
             let glass = NSGlassEffectView()
-            glass.cornerRadius = 16
+            glass.cornerRadius = 24
             glass.contentView = host
             panel.contentView = glass
         } else {
@@ -83,7 +83,7 @@ final class RecordingHUDController {
             fx.blendingMode = .behindWindow
             fx.state = .active
             fx.wantsLayer = true
-            fx.layer?.cornerRadius = 16
+            fx.layer?.cornerRadius = 24
             fx.layer?.masksToBounds = true
             host.frame = fx.bounds
             host.autoresizingMask = [.width, .height]
@@ -134,34 +134,47 @@ struct RecordingHUDView: View {
         String(format: "%02d", Int((recorder.liveDuration - floor(recorder.liveDuration)) * 100))
     }
 
+    /// How busy the last half-second was, 0…1. It drives the orb's wave.
+    private var inputLevel: Double {
+        let cutoff = recorder.liveDuration - 0.5
+        var recent = 0
+        for event in recorder.events.reversed() {
+            if event.time < cutoff { break }
+            recent += 1
+        }
+        return min(1, Double(recent) / 30)
+    }
+
     var body: some View {
         let s = recorder.liveStats
-        ZStack {
-            // A calm, dark surface keeps the timer readable over a busy desktop.
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color(red: 0.08, green: 0.085, blue: 0.10).opacity(0.88))
-
-            VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 8) {
                 HStack(spacing: 8) {
-                    RecDot(size: 8, color: Brand.red400)
+                    RecDot(size: 8)
                     Text("Recording")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.90))
-                    Spacer()
-                    Text("TinyRecorder")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.55))
+                        .typo(.label)
+                        .foregroundStyle(Brand.onGlass)
                 }
+                .padding(.horizontal, 12)
+                .frame(height: 30)
+                .background(Color.white.opacity(0.08), in: Capsule())
+                Spacer()
+                Text("TinyRecorder")
+                    .typo(.caption)
+                    .foregroundStyle(Brand.onGlassMuted)
+            }
 
+            // The orb is the recording's presence; its wave follows your input.
+            HStack(alignment: .center, spacing: 14) {
+                DotOrb(size: 76, level: inputLevel, active: true, tint: Brand.rec, ink: Brand.onGlass)
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     Text("\(minutes):\(seconds)")
-                        .font(.system(size: 36, weight: .medium, design: .monospaced))
-                        .tracking(-1.5)
-                        .foregroundStyle(.white)
+                        .typo(.timer)
+                        .foregroundStyle(Brand.onGlass)
                     Text(".\(hundredths)")
-                        .font(.system(size: 22, weight: .regular, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.55))
-                    Spacer(minLength: 0)
+                        .typo(.statusLine)
+                        .monospacedDigit()
+                        .foregroundStyle(Brand.onGlassMuted)
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -169,47 +182,43 @@ struct RecordingHUDView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Recording duration")
                 .accessibilityValue("\(Int(recorder.liveDuration)) seconds")
-
-                VStack(spacing: 8) {
-                    LiveWaveform(events: recorder.events)
-                        .frame(height: 30)
-                        .accessibilityHidden(true)
-                    HStack {
-                        Text("Input activity")
-                        Spacer()
-                        Text("\(recorder.eventCount) events")
-                            .monospacedDigit()
-                    }
-                    .font(.system(size: 11))
-                    .foregroundStyle(.white.opacity(0.60))
-                }
-
-                Rectangle()
-                    .fill(.white.opacity(0.10))
-                    .frame(height: 1)
-
-                HStack(spacing: 12) {
-                    HUDStat(value: s.clicks, label: "Clicks")
-                    HUDStat(value: s.keys, label: "Keys")
-                    HUDStat(value: s.scrolls, label: "Scrolls")
-                    HUDStat(value: s.drags, label: "Drags")
-                }
-
-                HStack(spacing: 8) {
-                    HUDButton(title: "Discard", icon: "trash", shortcut: emergencyHotkeyName, tint: nil, action: onDiscard)
-                    HUDButton(title: "Stop", icon: "stop.fill", shortcut: stopHotkeyName, tint: Brand.red500, action: onStop)
-                        .help("Stop and save recording")
-                }
+                Spacer(minLength: 0)
             }
-            .padding(18)
+
+            VStack(spacing: 8) {
+                LiveWaveform(events: recorder.events)
+                    .frame(height: 28)
+                    .accessibilityHidden(true)
+                HStack {
+                    Text("Input activity")
+                    Spacer()
+                    Text("\(recorder.eventCount) events")
+                        .monospacedDigit()
+                }
+                .typo(.caption)
+                .foregroundStyle(Brand.onGlassMuted)
+            }
+            .padding(12)
+            .glassTile()
+
+            HStack(spacing: 8) {
+                HUDStat(value: s.clicks, label: "Clicks", signal: Brand.signalClick)
+                HUDStat(value: s.keys, label: "Keys", signal: Brand.signalKey)
+                HUDStat(value: s.scrolls, label: "Scrolls", signal: Brand.signalScroll)
+                HUDStat(value: s.drags, label: "Drags", signal: Brand.signalDrag)
+            }
+
+            HStack(spacing: 8) {
+                HUDButton(title: "Discard", icon: "trash", shortcut: emergencyHotkeyName, isStop: false, action: onDiscard)
+                HUDButton(title: "Stop", icon: "stop.fill", shortcut: stopHotkeyName, isStop: true, action: onStop)
+                    .help("Stop and save recording")
+            }
         }
-        .frame(width: 336)
+        .padding(16)
+        .frame(width: 344)
         .fixedSize(horizontal: false, vertical: true)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
-        )
+        .glassPanel()
+        // Glass floats over the desktop, so it is dark in both themes.
         .environment(\.colorScheme, .dark)
     }
 }
@@ -223,13 +232,14 @@ private struct LiveWaveform: View {
         GeometryReader { geo in
             let w = geo.size.width
             let h = geo.size.height
-            // Show last ~150 events as vertical bars sliding across.
-            let recent = Array(events.suffix(150))
+            // Show the last ~100 events as vertical bars sliding across: few
+            // enough that each tick stays a separate mark.
+            let recent = Array(events.suffix(100))
             let count = max(1, recent.count)
 
             ZStack(alignment: .leading) {
                 Rectangle()
-                    .fill(Color.white.opacity(0.12))
+                    .fill(Brand.glassLine)
                     .frame(height: 1)
 
                 ForEach(0..<recent.count, id: \.self) { i in
@@ -237,7 +247,7 @@ private struct LiveWaveform: View {
                     let x = (CGFloat(i) / CGFloat(count)) * w
                     let isImpact = Brand.isImpact(ev.kind)
                     RoundedRectangle(cornerRadius: 1, style: .continuous)
-                        .fill(Brand.eventColor(ev.kind).opacity(isImpact ? 1.0 : 0.6))
+                        .fill(Brand.eventColor(ev.kind))
                         .frame(
                             width: isImpact ? 2 : 1.2,
                             height: isImpact ? h : h * 0.45
@@ -254,22 +264,34 @@ private struct LiveWaveform: View {
 private struct HUDStat: View {
     let value: Int
     let label: String
+    /// The signal colour this count shares with its ticks in the waveform.
+    let signal: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("\(value)")
-                .font(.system(size: 17, weight: .medium, design: .monospaced))
-                .foregroundStyle(.white)
+                .typo(.stat)
+                .foregroundStyle(Brand.onGlass)
                 .contentTransition(reduceMotion ? .identity : .numericText())
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: value)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            Text(label)
-                .font(.system(size: 11))
-                .foregroundStyle(Color.white.opacity(0.60))
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(signal)
+                    .frame(width: 6, height: 6)
+                Text(label)
+                    .typo(.caption)
+                    .foregroundStyle(Brand.onGlassMuted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 10)
+        .glassTile(cornerRadius: 14)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(value) \(label)")
     }
@@ -279,10 +301,16 @@ private struct HUDButton: View {
     let title: String
     let icon: String
     let shortcut: String
-    let tint: Color?
+    /// Stop is the one filled control on the panel; Discard stays quiet.
+    let isStop: Bool
     let action: () -> Void
 
     @State private var hovered = false
+
+    private var fill: Color {
+        if isStop { return Brand.reject.opacity(hovered ? 0.85 : 1) }
+        return Color.white.opacity(hovered ? 0.13 : 0.08)
+    }
 
     var body: some View {
         Button(action: action) {
@@ -290,29 +318,21 @@ private struct HUDButton: View {
                 Image(systemName: icon)
                     .font(.system(size: 11, weight: .semibold))
                 Text(title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 13.5, weight: .medium))
                 Spacer(minLength: 0)
-                Text(shortcut)
-                    .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.70))
+                KeyCapView(text: shortcut, size: .sm, variant: isStop ? .onInk : .glass)
             }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 12)
+            .foregroundStyle(isStop ? Brand.onReject : Brand.onGlass)
+            .padding(.leading, 16)
+            .padding(.trailing, 10)
             .frame(height: 40)
             .frame(maxWidth: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(tint ?? Color.white.opacity(hovered ? 0.13 : 0.08))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .strokeBorder(Color.white.opacity(hovered ? 0.24 : 0.10), lineWidth: 1)
-                    )
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .background(fill, in: Capsule())
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
-        .accessibilityLabel(title == "Stop" ? "Stop and save recording" : "Discard recording")
+        .accessibilityLabel(isStop ? "Stop and save recording" : "Discard recording")
         .accessibilityHint("Shortcut \(shortcut)")
     }
 }

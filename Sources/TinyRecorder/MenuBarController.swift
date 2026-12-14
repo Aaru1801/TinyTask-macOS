@@ -158,7 +158,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     // MARK: - Popover
 
     private func configurePopover() {
-        popover.contentSize = NSSize(width: 400, height: 500)
+        popover.contentSize = NSSize(width: 400, height: 540)
         popover.behavior = .transient
         popover.animates = true
         popover.delegate = self
@@ -1196,6 +1196,6 @@ enum TinyIcons {
         return img
     }
     static var idle: NSImage? { make("record.circle", description: "TinyRecorder") }
-    static var recording: NSImage? { make("record.circle.fill", description: "TinyRecorder — recording", color: .systemRed) }
-    static var playing: NSImage? { make("play.circle.fill", description: "TinyRecorder — playing", color: .systemGreen) }
+    static var recording: NSImage? { make("record.circle.fill", description: "TinyRecorder — recording", color: NSColor(Brand.rec)) }
+    static var playing: NSImage? { make("play.circle.fill", description: "TinyRecorder — playing", color: NSColor(Brand.accent)) }
 }

@@ -16,7 +16,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         win.titlebarAppearsTransparent = true
         win.titleVisibility = .visible
         win.isMovableByWindowBackground = false
-        win.backgroundColor = .clear
+        win.backgroundColor = Brand.bgNSColor
         restoreFrameOrCenter(win, name: "TinyRecorder.MacroEditor")
         super.init(window: win)
         win.delegate = self
@@ -64,7 +64,7 @@ struct EditorView: View {
 
     var body: some View {
         ZStack {
-            VisualEffectBackground(material: .windowBackground, blendingMode: .behindWindow)
+            Brand.bg
                 .ignoresSafeArea()
 
             VStack(spacing: 0) {
@@ -106,6 +106,8 @@ struct EditorView: View {
                             playProgress: player.isPlaying ? player.progress : nil
                         )
                         .padding(14)
+                        .cardSurface()
+                        .padding(16)
 
                         EventTableView(rows: rows, selection: $selection)
                     }
@@ -159,69 +161,61 @@ private struct EditorToolbar: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 14) {
-                BrandMark(size: 32)
+            HStack(spacing: 12) {
+                BrandMark(size: 30)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(macro?.name ?? "Untitled macro")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.primary)
+                        .typo(.heading)
+                        .foregroundStyle(Brand.ink)
+                        .lineLimit(1)
                     HStack(spacing: 6) {
                         Label("\(rowCount) events", systemImage: "wave.3.right")
-                        Text("·").foregroundStyle(.tertiary)
+                        Text("·")
                         Label(formatDuration(duration), systemImage: "clock")
                         if let m = macro {
-                            Text("·").foregroundStyle(.tertiary)
+                            Text("·")
                             Text("edited \(RelativeTime.string(from: m.modifiedAt))")
                         }
                     }
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.secondary)
+                    .typo(.caption)
+                    .foregroundStyle(Brand.muted)
                     .labelStyle(.titleAndIcon)
+                    .lineLimit(1)
                 }
 
                 Spacer()
 
                 // Hide mouse moves switch
                 Toggle(isOn: $hideMouseMoves) {
-                    Label("Hide mouse moves", systemImage: "eye.slash.fill")
-                        .font(.system(size: 11, weight: .medium))
+                    Text("Hide mouse moves")
+                        .typo(.label)
                 }
-                .toggleStyle(.switch)
-                .controlSize(.mini)
-                .tint(.green)
+                .toggleStyle(SwitchToggleStyle(spread: false))
 
                 // Export
                 Button(action: onExport) {
-                    Label("Export Shell Script…", systemImage: "square.and.arrow.up")
-                        .font(.system(size: 11.5, weight: .medium))
+                    Label("Export shell script…", systemImage: "square.and.arrow.up")
                 }
-                .controlSize(.regular)
-                .buttonStyle(.bordered)
+                .buttonStyle(PillButtonStyle())
                 .help("Exports a double-clickable .command script")
-                .interactiveLift3D(intensity: 0.62, cornerRadius: 8)
 
-                // Play / Stop
+                // Play / Stop — the editor's one primary action.
                 Button {
                     playing ? onStop() : onPlay()
                 } label: {
                     Label(playing ? "Stop" : "Play",
                           systemImage: playing ? "stop.fill" : "play.fill")
-                        .font(.system(size: 11.5, weight: .semibold))
                 }
                 .keyboardShortcut(.space, modifiers: [])
-                .controlSize(.regular)
-                .tint(playing ? .red : .green)
-                .buttonStyle(.borderedProminent)
-                .interactiveLift3D(intensity: 0.76, cornerRadius: 8)
+                .buttonStyle(PillButtonStyle(kind: playing ? .playing : .primary))
             }
             .padding(.horizontal, 16)
-            .padding(.top, 12)
-            .padding(.bottom, 12)
+            .padding(.vertical, 12)
 
-            Divider()
+            Hairline()
         }
-        .background(VisualEffectBackground(material: .titlebar, blendingMode: .withinWindow))
+        .background(Brand.surface3)
     }
 }
 
@@ -248,17 +242,16 @@ private struct EditorTimeline: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
                 Text("TIMELINE")
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .tracking(0.7)
-                    .foregroundStyle(.secondary)
+                    .typo(.monoLabel)
+                    .foregroundStyle(Brand.muted)
                 Spacer()
-                LegendChip(label: "Key",    tint: Brand.sigBlue)
-                LegendChip(label: "Click",  tint: Brand.sigGreen)
-                LegendChip(label: "Scroll", tint: Brand.sigTeal)
-                LegendChip(label: "Drag",   tint: Brand.sigViolet)
+                LegendChip(label: "Key",    tint: Brand.signalKey)
+                LegendChip(label: "Click",  tint: Brand.signalClick)
+                LegendChip(label: "Scroll", tint: Brand.signalScroll)
+                LegendChip(label: "Drag",   tint: Brand.signalDrag)
             }
 
             GeometryReader { geo in
@@ -266,12 +259,8 @@ private struct EditorTimeline: View {
                 let h = geo.size.height
 
                 ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(Color.primary.opacity(0.05))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.5)
-                        )
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Brand.surface2)
 
                     // Event bars
                     ForEach(sampledEventIndices, id: \.self) { idx in
@@ -290,10 +279,10 @@ private struct EditorTimeline: View {
                     // Selection range
                     if let r = selectionRange(in: w) {
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(Color.accentColor.opacity(0.18))
+                            .fill(Brand.ink.opacity(0.14))
                             .overlay(
                                 Rectangle()
-                                    .fill(Color.accentColor)
+                                    .fill(Brand.ink)
                                     .frame(width: 1.5)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .offset(x: r.start)
@@ -305,7 +294,7 @@ private struct EditorTimeline: View {
                     // Drag preview
                     if let dr = dragRange {
                         Rectangle()
-                            .fill(Color.accentColor.opacity(0.12))
+                            .fill(Brand.ink.opacity(0.10))
                             .frame(width: max(2, CGFloat(abs(dr.end - dr.start)) * w), height: h)
                             .offset(x: CGFloat(min(dr.start, dr.end)) * w)
                     }
@@ -313,7 +302,7 @@ private struct EditorTimeline: View {
                     // Playhead
                     if let p = playProgress {
                         Rectangle()
-                            .fill(Brand.red500)
+                            .fill(Brand.accent)
                             .frame(width: 2, height: h)
                             .offset(x: CGFloat(p) * w)
                     }
@@ -350,35 +339,32 @@ private struct EditorTimeline: View {
                         }
                 )
             }
-            .frame(height: 50)
+            .frame(height: 56)
 
             HStack {
                 Text(formatTime(0))
-                    .font(.system(size: 9.5, weight: .medium, design: .monospaced))
-                    .foregroundStyle(.secondary)
                 Spacer()
                 Text(formatTime(totalDuration / 2))
-                    .font(.system(size: 9.5, weight: .medium, design: .monospaced))
-                    .foregroundStyle(.secondary)
                 Spacer()
                 Text(formatTime(totalDuration))
-                    .font(.system(size: 9.5, weight: .medium, design: .monospaced))
-                    .foregroundStyle(.secondary)
             }
+            .typo(.mono)
+            .foregroundStyle(Brand.muted)
 
             HStack(spacing: 8) {
                 if let id = selection.first, selection.count == 1, events.indices.contains(id) {
-                    HStack(spacing: 4) {
-                        Circle().fill(.red).frame(width: 6, height: 6)
+                    HStack(spacing: 6) {
+                        Circle().fill(Brand.ink).frame(width: 6, height: 6)
                         Text(formatTime(events[id].time))
-                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                            .typo(.mono)
+                            .foregroundStyle(Brand.ink)
                     }
-                    .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(Capsule().fill(Color.red.opacity(0.12)))
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(Brand.surface2, in: Capsule())
                 }
                 Text("Drag on timeline to select a range · ⌥-drag to extend")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
+                    .typo(.caption)
+                    .foregroundStyle(Brand.muted)
                 Spacer()
             }
         }
@@ -423,11 +409,11 @@ private struct LegendChip: View {
     let label: String
     let tint: Color
     var body: some View {
-        HStack(spacing: 3) {
+        HStack(spacing: 5) {
             Circle().fill(tint).frame(width: 6, height: 6)
             Text(label)
-                .font(.system(size: 9.5, weight: .medium))
-                .foregroundStyle(.secondary)
+                .typo(.caption)
+                .foregroundStyle(Brand.muted)
         }
     }
 }
@@ -452,45 +438,32 @@ private struct EditorSidebar: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                section("Selection", icon: "checklist") {
+            VStack(alignment: .leading, spacing: 18) {
+                section("Selection") {
                     Button(action: deleteSelected) {
                         Label("Delete selected", systemImage: "trash")
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    .buttonStyle(PillButtonStyle(size: .small, fullWidth: true))
                     .disabled(selection.isEmpty)
-                    .interactiveLift3D(intensity: 0.54, cornerRadius: 7)
 
                     HStack(spacing: 6) {
-                        Button(action: trimBefore) {
-                            Label("Trim before", systemImage: "arrow.left.to.line")
-                        }
-                        .frame(maxWidth: .infinity)
-                        .help("Delete every event before the selected one")
-                        .interactiveLift3D(intensity: 0.50, cornerRadius: 7)
+                        Button("Trim before", action: trimBefore)
+                            .buttonStyle(PillButtonStyle(size: .small, fullWidth: true))
+                            .help("Delete every event before the selected one")
 
-                        Button(action: trimAfter) {
-                            Label("Trim after", systemImage: "arrow.right.to.line")
-                        }
-                        .frame(maxWidth: .infinity)
-                        .help("Delete every event after the selected one")
-                        .interactiveLift3D(intensity: 0.50, cornerRadius: 7)
+                        Button("Trim after", action: trimAfter)
+                            .buttonStyle(PillButtonStyle(size: .small, fullWidth: true))
+                            .help("Delete every event after the selected one")
                     }
-                    .controlSize(.small)
                     .disabled(selection.count != 1)
 
                     Button(role: .destructive) {
                         confirmClearAll = true
                     } label: {
                         Label("Clear all", systemImage: "trash.slash")
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    .buttonStyle(PillButtonStyle(kind: .destructive, size: .small, fullWidth: true))
                     .disabled(rows.isEmpty)
-                    .interactiveLift3D(intensity: 0.54, cornerRadius: 7)
                     .confirmationDialog(
                         "Remove all events from this macro?",
                         isPresented: $confirmClearAll,
@@ -503,62 +476,54 @@ private struct EditorSidebar: View {
                     }
                 }
 
-                section("Time stretch", icon: "speedometer") {
+                section("Time stretch") {
                     Slider(value: $stretchFactor, in: 0.25...4.0, step: 0.05) {
                         Text("Stretch")
                     } minimumValueLabel: {
-                        Text("0.25×").font(.system(size: 9))
+                        Text("0.25×").typo(.mono).foregroundStyle(Brand.muted)
                     } maximumValueLabel: {
-                        Text("4×").font(.system(size: 9))
+                        Text("4×").typo(.mono).foregroundStyle(Brand.muted)
                     }
                     .controlSize(.small)
                     .labelsHidden()
+                    .tint(Brand.ink)
 
                     HStack {
                         Text(String(format: "%.2f×", stretchFactor))
-                            .font(.system(.body, design: .monospaced).weight(.semibold))
+                            .typo(.monoTimer)
+                            .foregroundStyle(Brand.ink)
                         Spacer()
                         Button("Reset") { stretchFactor = 1.0 }
-                            .buttonStyle(.borderless)
-                            .controlSize(.small)
-                            .interactiveLift3D(intensity: 0.44, cornerRadius: 6)
+                            .buttonStyle(QuietButtonStyle())
                     }
-                    Text("> 1× slower · < 1× faster.")
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
+                    hint("> 1× slower · < 1× faster.")
                     Button(action: applyStretch) {
                         Label("Apply to all events", systemImage: "checkmark")
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
+                    .buttonStyle(PillButtonStyle(size: .small, fullWidth: true))
                     .disabled(rows.isEmpty || abs(stretchFactor - 1.0) < 0.001)
-                    .interactiveLift3D(intensity: 0.60, cornerRadius: 7)
                 }
 
-                section("Insert wait", icon: "hourglass") {
+                section("Insert wait") {
                     Stepper(value: $insertWaitMs, in: 50...60000, step: 100) {
                         Text("\(Int(insertWaitMs)) ms")
-                            .font(.system(.body, design: .monospaced).weight(.semibold))
+                            .typo(.monoTimer)
+                            .foregroundStyle(Brand.ink)
                     }
                     .controlSize(.small)
-                    Text("Adds a pause at the selected position (or end if none selected).")
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
+                    hint("Adds a pause at the selected position (or end if none selected).")
                     Button(action: insertWait) {
                         Label("Insert wait", systemImage: "hourglass.bottomhalf.filled")
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
+                    .buttonStyle(PillButtonStyle(size: .small, fullWidth: true))
                     .disabled(rows.isEmpty)
-                    .interactiveLift3D(intensity: 0.60, cornerRadius: 7)
                 }
 
-                section("Shift selected", icon: "arrow.left.and.right") {
+                section("Shift selected") {
                     Stepper(value: $shiftMs, in: 1...10000, step: 50) {
                         Text("\(Int(shiftMs)) ms")
-                            .font(.system(.body, design: .monospaced).weight(.semibold))
+                            .typo(.monoTimer)
+                            .foregroundStyle(Brand.ink)
                     }
                     .controlSize(.small)
 
@@ -566,33 +531,33 @@ private struct EditorSidebar: View {
                         Button { shiftSelection(by: -shiftMs / 1000.0) } label: {
                             Label("Earlier", systemImage: "minus")
                         }
-                        .frame(maxWidth: .infinity)
-                        .interactiveLift3D(intensity: 0.50, cornerRadius: 7)
+                        .buttonStyle(PillButtonStyle(size: .small, fullWidth: true))
 
                         Button { shiftSelection(by:  shiftMs / 1000.0) } label: {
                             Label("Later", systemImage: "plus")
                         }
-                        .frame(maxWidth: .infinity)
-                        .interactiveLift3D(intensity: 0.50, cornerRadius: 7)
+                        .buttonStyle(PillButtonStyle(size: .small, fullWidth: true))
                     }
-                    .controlSize(.small)
                     .disabled(selection.isEmpty)
                 }
 
-                section("Inspector", icon: "info.circle") {
+                section("Inspector") {
                     if selection.count == 1, let id = selection.first,
                        recorder.events.indices.contains(id) {
                         let ev = recorder.events[id]
-                        HStack {
+                        HStack(spacing: 10) {
                             Image(systemName: kindIcon(ev.kind))
+                                .font(.system(size: 12, weight: .medium))
                                 .foregroundStyle(kindColor(ev.kind))
-                                .font(.system(size: 12))
-                            VStack(alignment: .leading, spacing: 0) {
+                                .frame(width: 28, height: 28)
+                                .background(Brand.surface2, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            VStack(alignment: .leading, spacing: 1) {
                                 Text("Event #\(id + 1)")
-                                    .font(.system(size: 11, weight: .semibold))
+                                    .typo(.label)
+                                    .foregroundStyle(Brand.ink)
                                 Text(humanKindName(ev.kind))
-                                    .font(.system(size: 10))
-                                    .foregroundStyle(.secondary)
+                                    .typo(.caption)
+                                    .foregroundStyle(Brand.muted)
                             }
                         }
 
@@ -606,19 +571,14 @@ private struct EditorSidebar: View {
                         if ev.kind.isKey {
                             labeledField("Key code", text: $inspKey)
                             if let name = keyName(UInt16(inspKey) ?? ev.keyCode) {
-                                Text("Key: \(name)")
-                                    .font(.system(size: 10, weight: .medium))
-                                    .foregroundStyle(.secondary)
+                                hint("Key: \(name)")
                             }
                         }
 
                         Button(action: applyInspector) {
-                            Label("Apply changes", systemImage: "checkmark.circle.fill")
-                                .frame(maxWidth: .infinity)
+                            Label("Apply changes", systemImage: "checkmark")
                         }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
-                        .interactiveLift3D(intensity: 0.60, cornerRadius: 7)
+                        .buttonStyle(PillButtonStyle(size: .small, fullWidth: true))
                     } else if selection.count > 1 {
                         emptyInspector(
                             icon: "square.stack",
@@ -634,57 +594,64 @@ private struct EditorSidebar: View {
                     }
                 }
             }
-            .padding(14)
+            .padding(16)
         }
-        .background(VisualEffectBackground(material: .sidebar, blendingMode: .behindWindow))
+        .background(Brand.surface3)
     }
 
-    @ViewBuilder
-    private func section<Content: View>(_ title: String, icon: String, @ViewBuilder content: () -> Content) -> some View {
+    /// A titled group of tools: a caps label over one card.
+    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 5) {
-                Image(systemName: icon)
-                    .font(.system(size: 9, weight: .semibold))
-                Text(title.uppercased())
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .tracking(0.6)
-            }
-            .foregroundStyle(.secondary)
+            Text(title.uppercased())
+                .typo(.monoLabel)
+                .foregroundStyle(Brand.muted)
+                .padding(.horizontal, 4)
 
-            VStack(alignment: .leading, spacing: 8) { content() }
-                .padding(10)
-                .cardSurface(cornerRadius: 10)
+            VStack(alignment: .leading, spacing: 10) { content() }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .cardSurface(cornerRadius: 14)
         }
     }
 
-    @ViewBuilder
+    private func hint(_ text: String) -> some View {
+        Text(text)
+            .typo(.caption)
+            .foregroundStyle(Brand.muted)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     private func emptyInspector(icon: String, title: String, subtitle: String) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             Image(systemName: icon)
-                .font(.system(size: 16))
-                .foregroundStyle(.secondary)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(Brand.muted)
+                .frame(width: 28, height: 28)
+                .background(Brand.surface2, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(.system(size: 11, weight: .semibold))
+                    .typo(.label)
+                    .foregroundStyle(Brand.ink)
                 Text(subtitle)
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
+                    .typo(.caption)
+                    .foregroundStyle(Brand.muted)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    @ViewBuilder
     private func labeledField(_ title: String, text: Binding<String>) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.system(size: 9.5, weight: .medium))
-                .foregroundStyle(.secondary)
-                .tracking(0.4)
+                .typo(.label)
+                .foregroundStyle(Brand.muted)
             TextField(title, text: text)
-                .textFieldStyle(.roundedBorder)
-                .font(.system(.callout, design: .monospaced))
-                .controlSize(.small)
+                .textFieldStyle(.plain)
+                .typo(.mono)
+                .foregroundStyle(Brand.ink)
+                .padding(.horizontal, 10)
+                .frame(height: 30)
+                .fieldSurface(cornerRadius: 9)
         }
     }
 
@@ -786,26 +753,26 @@ private struct EventTableView: View {
     @State private var lastAnchor: Int?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
                 Text("EVENTS")
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .tracking(0.7)
-                    .foregroundStyle(.secondary)
+                    .typo(.monoLabel)
+                    .foregroundStyle(Brand.muted)
                 Text("\(rows.count)")
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(.tertiary)
+                    .typo(.mono)
+                    .foregroundStyle(Brand.muted)
                 Spacer()
                 if !selection.isEmpty {
                     Text("\(selection.count) selected")
-                        .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(Brand.red500)
+                        .typo(.caption)
+                        .foregroundStyle(Brand.ink)
                 }
             }
+            .padding(.horizontal, 4)
 
             VStack(spacing: 0) {
                 headerRow
-                Divider().opacity(0.5)
+                Hairline()
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(rows) { row in
@@ -818,17 +785,16 @@ private struct EventTableView: View {
                     }
                 }
             }
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color.primary.opacity(0.03))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5))
+            .background(Brand.surface)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(Brand.line, lineWidth: 1)
             )
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
-        .padding(.horizontal, 14)
-        .padding(.bottom, 14)
-        .padding(.top, 12)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 16)
+        .padding(.top, 4)
     }
 
     private var headerRow: some View {
@@ -839,11 +805,11 @@ private struct EventTableView: View {
             Text("POSITION").frame(width: EventCol.pos, alignment: .leading)
             Text("KEY").frame(width: EventCol.key, alignment: .leading)
         }
-        .font(.system(size: 9.5, weight: .semibold))
-        .tracking(0.6)
-        .foregroundStyle(.tertiary)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .typo(.monoLabel)
+        .foregroundStyle(Brand.muted)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+        .background(Brand.surface3)
     }
 
     private func handleTap(_ id: Int, mods: NSEvent.ModifierFlags) {
@@ -872,27 +838,28 @@ private struct EventRowView: View {
     var body: some View {
         HStack(spacing: 0) {
             Text(String(format: "%02d", row.id + 1))
-                .font(.system(size: 11, weight: .regular, design: .monospaced))
-                .foregroundStyle(.tertiary)
+                .typo(.mono)
+                .foregroundStyle(Brand.muted)
                 .frame(width: EventCol.num, alignment: .leading)
 
             Text(String(format: "%.3fs", e.time))
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(.secondary)
+                .typo(.mono)
+                .foregroundStyle(Brand.ink2)
                 .frame(width: EventCol.time, alignment: .leading)
 
+            // The kind is named in words; its signal colour only echoes the timeline.
             HStack(spacing: 8) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 5, style: .continuous)
-                        .fill(kindColor(e.kind).opacity(0.14))
-                    Image(systemName: kindIcon(e.kind))
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(kindColor(e.kind))
-                }
-                .frame(width: 20, height: 20)
+                Image(systemName: kindIcon(e.kind))
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(kindColor(e.kind))
+                    .frame(width: 22, height: 22)
+                    .background(
+                        selected ? Brand.surface : Brand.surface2,
+                        in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    )
                 Text(humanKindName(e.kind))
-                    .font(.system(size: 11.5, weight: selected ? .semibold : .regular))
-                    .foregroundStyle(.primary)
+                    .typo(selected ? .control : .list)
+                    .foregroundStyle(Brand.ink)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -900,40 +867,39 @@ private struct EventRowView: View {
                 if e.kind.isMouse {
                     Text("(\(Int(e.x)), \(Int(e.y)))")
                 } else {
-                    Text("—").foregroundStyle(.quaternary)
+                    Text("—").foregroundStyle(Brand.line)
                 }
             }
-            .font(.system(size: 10.5, design: .monospaced))
-            .foregroundStyle(.secondary)
+            .typo(.mono)
+            .foregroundStyle(Brand.muted)
             .frame(width: EventCol.pos, alignment: .leading)
 
             Group {
                 if e.kind.isKey {
                     Text(keyName(e.keyCode) ?? "·\(e.keyCode)")
                 } else {
-                    Text("—").foregroundStyle(.quaternary)
+                    Text("—").foregroundStyle(Brand.line)
                 }
             }
-            .font(.system(size: 10.5, design: .monospaced))
-            .foregroundStyle(.secondary)
+            .typo(.mono)
+            .foregroundStyle(Brand.muted)
             .frame(width: EventCol.key, alignment: .leading)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 14)
         .padding(.vertical, 7)
         .background(
             ZStack(alignment: .leading) {
                 Rectangle().fill(
-                    selected ? Brand.red500.opacity(0.12)
-                             : (hovered ? Color.primary.opacity(0.035) : Color.clear))
+                    selected ? Brand.surface2
+                             : (hovered ? Brand.surface3 : Color.clear))
                 if selected {
-                    Rectangle().fill(Brand.red500).frame(width: 2)
+                    Rectangle().fill(Brand.ink).frame(width: 2)
                 }
             }
         )
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
         .onTapGesture { onTap(NSApp.currentEvent?.modifierFlags ?? []) }
-        .interactiveLift3D(intensity: 0.26, cornerRadius: 5)
     }
 }
 
@@ -946,28 +912,26 @@ private struct EditorFooter: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Divider()
+            Hairline()
             HStack(spacing: 14) {
                 Label("\(eventCount) events", systemImage: "wave.3.right")
-                Text("·").foregroundStyle(.tertiary)
+                Text("·")
                 Label(formatDuration(duration), systemImage: "clock")
                 if selectedCount > 0 {
-                    Text("·").foregroundStyle(.tertiary)
+                    Text("·")
                     Label("\(selectedCount) selected", systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(.tint)
+                        .foregroundStyle(Brand.ink)
                 }
                 Spacer()
                 Text("Edits apply live · use Save to persist")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.tertiary)
             }
             .labelStyle(.titleAndIcon)
-            .font(.system(size: 11))
-            .foregroundStyle(.secondary)
+            .typo(.caption)
+            .foregroundStyle(Brand.muted)
             .padding(.horizontal, 16)
-            .padding(.vertical, 7)
+            .padding(.vertical, 9)
         }
-        .background(VisualEffectBackground(material: .titlebar, blendingMode: .withinWindow))
+        .background(Brand.surface3)
     }
 }
 

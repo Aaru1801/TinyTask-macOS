@@ -34,7 +34,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
         win.titlebarAppearsTransparent = true
         win.titleVisibility = .hidden
         win.toolbarStyle = .unified
-        win.backgroundColor = .clear
+        win.backgroundColor = Brand.bgNSColor
         win.isMovableByWindowBackground = true
         // Give the refreshed workspace room on first launch, then retain resizes.
         restoreFrameOrCenter(win, name: "TinyRecorder.MainWindow.WorkspaceV3")
@@ -64,7 +64,11 @@ final class SettingsWindowController: NSWindowController {
         win.title = "Settings"
         win.styleMask = [.titled, .closable]
         win.isReleasedWhenClosed = false
-        let settingsSize = NSSize(width: 580, height: 430)
+        // One surface from the title bar down, like the other windows.
+        win.titlebarAppearsTransparent = true
+        win.backgroundColor = Brand.bgNSColor
+        // The panel has a fixed width and hugs its content's height.
+        let settingsSize = host.view.fittingSize
         win.setContentSize(settingsSize)
         win.contentMinSize = settingsSize
         win.contentMaxSize = settingsSize

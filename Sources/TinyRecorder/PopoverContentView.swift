@@ -4,10 +4,10 @@ import UniformTypeIdentifiers
 
 // MARK: - Accent color palette
 
-/// Maps a stored accent name to a vibrant signal color (the design palette).
-/// `nil`/unknown fall back to the brand red.
+/// Maps a stored accent name to the colour that tints that macro's icon.
+/// `nil`/unknown leave the icon in plain ink.
 func cardAccentColor(for accent: String?) -> Color {
-    Brand.accent(accent)
+    Brand.macroTint(accent)
 }
 
 /// Named accent options shown in the per-macro Color submenu.
@@ -50,14 +50,16 @@ struct PopoverContentView: View {
     var body: some View {
         ZStack {
             ZStack {
-                Brand.canvas.ignoresSafeArea()
+                Brand.bg.ignoresSafeArea()
 
                 if isWindow {
                     VStack(spacing: 0) {
                         HStack(spacing: 0) {
                             LibrarySidebar(controller: controller, filter: $filter)
-                                .frame(width: 188)
-                            Divider().opacity(0.5)
+                                .frame(width: 216)
+                            // The sidebar's fill runs up under the title bar, so its edge must too.
+                            Hairline(vertical: true)
+                                .ignoresSafeArea(edges: .top)
                             libraryColumn
                         }
                     }
@@ -68,27 +70,27 @@ struct PopoverContentView: View {
                 // File-drop overlay (shown only while user is dragging macro files in)
                 if isDroppingFiles {
                     ZStack {
-                        Color.accentColor.opacity(0.10)
+                        Brand.bg.opacity(0.92)
                         VStack(spacing: 10) {
-                            Image(systemName: "arrow.down.doc.fill")
-                                .font(.system(size: 38, weight: .semibold))
-                                .foregroundStyle(.tint)
+                            Image(systemName: "arrow.down.doc")
+                                .font(.system(size: 30, weight: .regular))
+                                .foregroundStyle(Brand.ink)
                             Text("Drop to import")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(.primary)
+                                .typo(.heading)
+                                .foregroundStyle(Brand.ink)
                             Text("Drop a .tinyrec, TinyTask .rec, or .txt macro.")
-                                .font(.system(size: 10.5))
-                                .foregroundStyle(.secondary)
+                                .typo(.caption)
+                                .foregroundStyle(Brand.muted)
                         }
                         .padding(20)
                     }
                     .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
                             .strokeBorder(
-                                Color.accentColor.opacity(0.7),
-                                style: StrokeStyle(lineWidth: 2, dash: [6, 4])
+                                Brand.muted.opacity(0.7),
+                                style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])
                             )
-                            .padding(8)
+                            .padding(10)
                     )
                     .transition(.opacity)
                     .allowsHitTesting(false)
@@ -115,11 +117,11 @@ struct PopoverContentView: View {
             minWidth: isWindow ? 760 : 400,
             idealWidth: isWindow ? 920 : 400,
             maxWidth: isWindow ? .infinity : 400,
-            minHeight: isWindow ? 500 : 500,
-            idealHeight: isWindow ? 600 : 500,
-            maxHeight: isWindow ? .infinity : 500
+            minHeight: isWindow ? 500 : 540,
+            idealHeight: isWindow ? 600 : 540,
+            maxHeight: isWindow ? .infinity : 540
         )
-        .tint(Brand.red500)
+        .tint(Brand.ink)
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: state.accessibilityGranted)
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: state.inputMonitoringGranted)
         .animation(Brand.spring, value: state.recordingCountdownActive)
@@ -217,15 +219,14 @@ struct PopoverContentView: View {
                 title: filter == .all ? "Your macros" : filter.label,
                 onQuickRun: { withAnimation(Brand.spring) { showQuickRun = true } }
             )
-            .padding(.horizontal, isWindow ? 24 : 16)
-            .padding(.top, isWindow ? 22 : 16)
-            .padding(.bottom, isWindow ? 22 : 12)
+            .padding(.horizontal, isWindow ? 28 : 16)
+            .padding(.top, isWindow ? 28 : 16)
+            .padding(.bottom, isWindow ? 20 : 12)
 
             if hasLiveActivity {
                 ActivityCenterView(controller: controller, compact: !isWindow)
-                    .padding(.horizontal, isWindow ? 24 : 16)
-                    .padding(.top, 8)
-                    .padding(.bottom, 8)
+                    .padding(.horizontal, isWindow ? 28 : 16)
+                    .padding(.bottom, 12)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
 
@@ -236,8 +237,8 @@ struct PopoverContentView: View {
                     accessibilityGranted: state.accessibilityGranted,
                     inputMonitoringGranted: state.inputMonitoringGranted
                 )
-                .padding(.horizontal, 12)
-                .padding(.bottom, 8)
+                .padding(.horizontal, isWindow ? 28 : 16)
+                .padding(.bottom, 12)
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
             #endif
@@ -259,16 +260,16 @@ struct PopoverContentView: View {
                         }
                     }
                 )
-                .padding(.horizontal, 12)
-                .padding(.bottom, 8)
+                .padding(.horizontal, isWindow ? 28 : 16)
+                .padding(.bottom, 12)
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
 
             // Filter chips — brings the window sidebar's filters to the popover.
             if !isWindow {
                 FilterChipRow(filter: $filter, tags: library.allTags)
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 8)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 12)
             }
 
             if filteredMacros.isEmpty && hasLiveActivity {
@@ -295,25 +296,25 @@ struct PopoverContentView: View {
                 ScrollView {
                     HStack {
                         Text(search.isEmpty ? "\(filteredMacros.count) saved macro\(filteredMacros.count == 1 ? "" : "s")" : "\(filteredMacros.count) result\(filteredMacros.count == 1 ? "" : "s")")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.secondary)
+                            .typo(.caption)
+                            .foregroundStyle(Brand.muted)
                         Spacer()
                         if isWindow {
                             Text("Select a macro to make it current")
-                                .font(.system(size: 10.5))
-                                .foregroundStyle(.tertiary)
+                                .typo(.caption)
+                                .foregroundStyle(Brand.muted)
                         }
                     }
-                    .padding(.horizontal, isWindow ? 24 : 16)
-                    .padding(.top, 1)
+                    .padding(.horizontal, isWindow ? 28 : 16)
+                    .padding(.top, 4)
                     .padding(.bottom, 12)
 
                     LazyVGrid(
                         columns: isWindow
-                            ? [GridItem(.adaptive(minimum: 244), spacing: 14)]
+                            ? [GridItem(.adaptive(minimum: 280), spacing: 16)]
                             : [GridItem(.flexible())],
                         alignment: .leading,
-                        spacing: 14
+                        spacing: 16
                     ) {
                         ForEach(filteredMacros) { macro in
                             let activePlayback = player.isPlaying && macro.id == controller.playingMacroID
@@ -395,8 +396,8 @@ struct PopoverContentView: View {
                             )
                         }
                     }
-                    .padding(.horizontal, isWindow ? 24 : 16)
-                    .padding(.bottom, 20)
+                    .padding(.horizontal, isWindow ? 28 : 16)
+                    .padding(.bottom, 24)
                 }
             }
 
@@ -404,17 +405,17 @@ struct PopoverContentView: View {
             if !state.statusMessage.isEmpty && !hasLiveActivity {
                 HStack(spacing: 6) {
                     Image(systemName: "info.circle")
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
-                    Text(state.statusMessage)
                         .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Brand.muted)
+                    Text(state.statusMessage)
+                        .typo(.caption)
+                        .foregroundStyle(Brand.muted)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     Spacer()
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 5)
+                .padding(.horizontal, isWindow ? 28 : 16)
+                .padding(.vertical, 6)
                 .transition(.opacity)
                 .onAppear { scheduleStatusClear() }
                 .onChange(of: state.statusMessage) { scheduleStatusClear() }
@@ -422,20 +423,22 @@ struct PopoverContentView: View {
 
             if isWindow {
                 HStack(spacing: 6) {
-                    Image(systemName: "keyboard")
-                    Text("\(state.recordHotkey.name) Record")
-                    Text("·")
-                    Text("\(state.playHotkey.name) Play")
+                    KeyCapView(text: state.recordHotkey.name, size: .sm)
+                    Text("Record")
+                        .padding(.trailing, 8)
+                    KeyCapView(text: state.playHotkey.name, size: .sm)
+                    Text("Play")
                     Spacer()
-                    Text("\(state.stopHotkey.name) Stop")
+                    KeyCapView(text: state.stopHotkey.name, size: .sm)
+                    Text("Stop")
                 }
-                .font(.system(size: 10.5))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 24)
-                .frame(height: 34)
-                .overlay(Divider().opacity(0.5), alignment: .top)
+                .typo(.caption)
+                .foregroundStyle(Brand.muted)
+                .padding(.horizontal, 28)
+                .frame(height: 40)
+                .overlay(Hairline(), alignment: .top)
             } else {
-                Divider().opacity(0.5)
+                Hairline()
 
                 LibraryFooter(controller: controller, state: state, compact: true)
                     .padding(.horizontal, 16)
@@ -503,9 +506,8 @@ private struct FilterChipRow: View {
                     chip(item)
                 }
                 if !tags.isEmpty {
-                    Rectangle()
-                        .fill(Color.primary.opacity(0.12))
-                        .frame(width: 1, height: 14)
+                    Hairline(vertical: true)
+                        .frame(height: 14)
                     ForEach(tags, id: \.self) { t in
                         chip(.tag(t))
                     }
@@ -515,33 +517,26 @@ private struct FilterChipRow: View {
         }
     }
 
-    // Filter chips are content-layer controls: plain capsules, with only the
-    // selected one carrying the brand accent (a single emphasis, not glass).
+    // A chip is a pill; the selected one is the single ink fill in the row.
     @ViewBuilder
     private func chip(_ item: LibraryFilter) -> some View {
         let selected = filter == item
         Button {
             withAnimation(Brand.spring) { filter = item }
         } label: {
-            HStack(spacing: 4) {
+            HStack(spacing: 5) {
                 Image(systemName: item.systemImage)
-                    .font(.system(size: 8.5, weight: .semibold))
+                    .font(.system(size: 10, weight: .medium))
                 Text(item.label)
-                    .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
+                    .typo(.pill)
             }
-            .foregroundStyle(selected ? AnyShapeStyle(Brand.red500) : AnyShapeStyle(.secondary))
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4.5)
-            .background(
-                Capsule(style: .continuous)
-                    .fill(selected ? Brand.red500.opacity(0.09) : Color.primary.opacity(0.035))
-                    .overlay(
-                        Capsule(style: .continuous)
-                            .strokeBorder(selected ? Brand.red500.opacity(0.15) : Color.clear, lineWidth: 0.5)
-                    )
-            )
+            .foregroundStyle(selected ? Brand.onInk : Brand.ink2)
+            .padding(.horizontal, 11)
+            .frame(height: 28)
+            .background(selected ? Brand.ink : Brand.surface2, in: Capsule())
+            .contentShape(Capsule())
         }
-        .buttonStyle(HoverPressButtonStyle())
+        .buttonStyle(.plain)
         .accessibilityLabel("Filter: \(item.label)")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -560,20 +555,20 @@ private struct LibrarySidebar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                BrandMark(size: 30)
-                VStack(alignment: .leading, spacing: 3) {
-                    Wordmark(size: 14)
+                BrandMark(size: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Wordmark(size: 15)
                     Text("A little time, returned.")
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
+                        .typo(.caption)
+                        .foregroundStyle(Brand.muted)
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.top, 24)
-            .padding(.bottom, 28)
+            .padding(.top, 20)
+            .padding(.bottom, 20)
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 1) {
                     sectionHeader("WORKSPACE")
                     ForEach(filterItems, id: \.self) { item in
                         sidebarRow(item)
@@ -581,80 +576,86 @@ private struct LibrarySidebar: View {
 
                     if !library.allTags.isEmpty {
                         sectionHeader("TAGS")
-                            .padding(.top, 10)
+                            .padding(.top, 14)
                         ForEach(library.allTags, id: \.self) { t in
                             sidebarRow(.tag(t))
                         }
                     }
                 }
-                .padding(.horizontal, 12)
-                .padding(.top, 0)
+                .padding(.horizontal, 10)
                 .padding(.bottom, 8)
             }
 
-            Button { controller.presentQuickRun() } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "keyboard")
-                    Text("Quick Run")
-                    Spacer()
-                    Text("⌘K").font(.system(size: 10, design: .monospaced))
-                }
-                .contentShape(Rectangle())
+            Hairline()
+            VStack(spacing: 1) {
+                FooterRow(
+                    icon: "bolt",
+                    label: "Quick Run",
+                    rightAccessory: AnyView(KeyCapView(text: "⌘K", size: .sm)),
+                    action: { controller.presentQuickRun() }
+                )
+                .help("Quick Run (⌘K)")
+                LibraryFooter(controller: controller, state: state)
             }
-            .buttonStyle(.plain)
-            .font(.system(size: 10.5))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 20)
-            .padding(.bottom, 14)
-            .help("Quick Run (⌘K)")
-
-            Divider().opacity(0.45)
-            LibraryFooter(controller: controller, state: state)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 12)
+            .padding(10)
         }
-        .background(Brand.sidebar)
+        .background(Brand.surface3)
     }
 
     private func sectionHeader(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 9, weight: .semibold))
-            .tracking(1.0)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 5)
-            .padding(.bottom, 7)
+            .typo(.monoLabel)
+            .foregroundStyle(Brand.muted)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6)
     }
 
-    @ViewBuilder
     private func sidebarRow(_ item: LibraryFilter) -> some View {
-        let selected = filter == item
-        let count: Int = library.macros(for: item, search: "").count
-        Button {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { filter = item }
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: item.systemImage)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(selected ? AnyShapeStyle(Brand.red500) : AnyShapeStyle(.secondary))
-                    .frame(width: 16)
-                Text(item.label)
-                    .font(.system(size: 12, weight: selected ? .semibold : .regular))
-                    .foregroundStyle(.primary)
+        SidebarRow(
+            icon: item.systemImage,
+            label: item.label,
+            count: library.macros(for: item, search: "").count,
+            selected: filter == item
+        ) {
+            withAnimation(Brand.spring) { filter = item }
+        }
+    }
+}
+
+private struct SidebarRow: View {
+    let icon: String
+    let label: String
+    let count: Int
+    let selected: Bool
+    let action: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(selected || hovered ? Brand.ink : Brand.muted)
+                    .frame(width: 18)
+                Text(label)
+                    .typo(selected ? .control : .list)
+                    .foregroundStyle(selected || hovered ? Brand.ink : Brand.ink2)
                     .lineLimit(1)
                 Spacer()
                 Text("\(count)")
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(.secondary)
+                    .typo(.mono)
+                    .foregroundStyle(Brand.muted)
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 9)
             .frame(height: 34)
             .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(selected ? Brand.surface : Color.clear)
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(selected || hovered ? Brand.surface2 : Color.clear)
             )
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(selected ? Brand.hairline : .clear))
+            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
         .buttonStyle(.plain)
+        .onHover { hovered = $0 }
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -681,28 +682,25 @@ private struct LibraryHeader: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: isWindow ? 22 : 14) {
+        VStack(alignment: .leading, spacing: isWindow ? 20 : 12) {
             HStack(alignment: .center, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
                     if isWindow {
                         Text("LIBRARY")
-                            .font(.system(size: 9, weight: .semibold))
-                            .tracking(1.4)
-                            .foregroundStyle(.secondary)
+                            .typo(.monoLabel)
+                            .foregroundStyle(Brand.muted)
                         Text(title)
-                            .font(.system(size: 26, weight: .semibold))
-                            .tracking(-0.8)
+                            .typo(.title)
+                            .foregroundStyle(Brand.ink)
+                        Text(statusText)
+                            .typo(.caption)
+                            .foregroundStyle(Brand.muted)
+                            .lineLimit(2)
                     } else {
                         HStack(spacing: 8) {
                             BrandMark(size: 24)
                             Wordmark(size: 15)
                         }
-                    }
-                    if isWindow {
-                        Text(statusText)
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
                     }
                 }
                 Spacer(minLength: 0)
@@ -715,17 +713,14 @@ private struct LibraryHeader: View {
                 Button(action: onQuickRun) {
                     HStack(spacing: 6) {
                         Image(systemName: "bolt")
+                            .font(.system(size: 12, weight: .medium))
                         if isWindow { Text("Quick Run") }
-                        Text("⌘K").foregroundStyle(.tertiary)
+                        Text("⌘K")
+                            .typo(.mono)
+                            .foregroundStyle(Brand.muted)
                     }
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 10)
-                    .frame(height: 34)
-                    .background(Brand.surface, in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Brand.hairline))
                 }
-                .buttonStyle(HoverPressButtonStyle())
+                .buttonStyle(PillButtonStyle())
                 .fixedSize()
                 .disabled(recorder.isRecording || state.recordingCountdownActive)
                 .help("Quick Run (⌘K)")
@@ -733,23 +728,16 @@ private struct LibraryHeader: View {
 
                 Button { controller.open() } label: {
                     Image(systemName: "square.and.arrow.down")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 34, height: 34)
-                        .background(Brand.surface, in: RoundedRectangle(cornerRadius: 8))
-                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Brand.hairline))
                 }
-                .buttonStyle(HoverPressButtonStyle())
+                .buttonStyle(IconButtonStyle(diameter: 36))
                 .help("Import macro (⌘O)")
                 .accessibilityLabel("Import macro (⌘O)")
 
                 if player.isPlaying {
                     Button { controller.stopAll() } label: {
                         Image(systemName: "stop.fill")
-                            .foregroundStyle(Brand.red500)
-                            .frame(width: 34, height: 34)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(IconButtonStyle(diameter: 36, tone: .playing))
                     .help("Stop playback")
                     .accessibilityLabel("Stop playback")
                 }
@@ -757,28 +745,37 @@ private struct LibraryHeader: View {
         }
     }
 
+    /// Idle it is the view's one primary pill; while recording it turns into Stop.
+    private var recordKind: PillButtonStyle.Kind {
+        if state.recordingCountdownActive { return .standard }
+        return recorder.isRecording ? .danger : .primary
+    }
+
     private var recordButton: some View {
         Button { controller.toggleRecording() } label: {
             HStack(spacing: 8) {
-                Image(systemName: state.recordingCountdownActive ? "xmark" : (recorder.isRecording ? "stop.fill" : "record.circle"))
-                    .font(.system(size: 14, weight: .semibold))
+                if state.recordingCountdownActive {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 11, weight: .semibold))
+                } else if recorder.isRecording {
+                    Image(systemName: "stop.fill")
+                        .font(.system(size: 10, weight: .semibold))
+                } else {
+                    Circle()
+                        .fill(Brand.recOnInk)
+                        .frame(width: 9, height: 9)
+                }
                 Text(state.recordingCountdownActive ? "Cancel" : (recorder.isRecording ? "Stop & save" : (isWindow ? "New recording" : "Record")))
-                    .font(.system(size: 12, weight: .semibold))
                 if isWindow {
-                    Text(state.recordHotkey.name)
-                        .font(.system(size: 10, weight: .medium, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.75))
-                        .padding(.leading, 4)
+                    KeyCapView(
+                        text: state.recordHotkey.name,
+                        size: .sm,
+                        variant: state.recordingCountdownActive ? .standard : .onInk
+                    )
                 }
             }
-            .foregroundStyle(.white)
-            .padding(.horizontal, isWindow ? 15 : 12)
-            .frame(height: 38)
-            .background(Brand.red500, in: RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.white.opacity(0.12)))
-            .shadow(color: Brand.red700.opacity(0.18), radius: 5, y: 2)
         }
-        .buttonStyle(HoverPressButtonStyle(pressScale: 0.98))
+        .buttonStyle(PillButtonStyle(kind: recordKind, size: isWindow ? .large : .regular))
         .fixedSize()
         .help("\(recordControlLabel) (\(state.recordHotkey.name))")
         .accessibilityLabel(recordControlLabel)
@@ -792,30 +789,30 @@ private struct LibraryHeader: View {
     private var searchField: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.secondary)
-            TextField("Search your macros", text: $search)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Brand.muted)
+            TextField("Search your macros", text: $search, prompt: Text("Search your macros").foregroundStyle(Brand.muted))
                 .textFieldStyle(.plain)
-                .font(.system(size: 12))
+                .typo(.list)
+                .foregroundStyle(Brand.ink)
                 .focused(searchFocused)
                 .accessibilityLabel("Search macros")
             if search.isEmpty {
                 Text("⌘F")
-                    .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundStyle(.tertiary)
+                    .typo(.mono)
+                    .foregroundStyle(Brand.muted)
             } else {
                 Button { search = "" } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Brand.muted)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear search")
             }
         }
-        .padding(.horizontal, 11)
-        .frame(height: 34)
-        .background(Brand.surface, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(searchFocused.wrappedValue ? Brand.red500.opacity(0.5) : Brand.hairline))
+        .padding(.horizontal, 12)
+        .frame(height: 36)
+        .fieldSurface(focused: searchFocused.wrappedValue)
     }
 }
 
@@ -831,38 +828,29 @@ private struct SelectionToolbar: View {
     @State private var confirmDelete = false
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             Button(action: onClearSelection) {
-                Image(systemName: "xmark.circle.fill")
-                    .foregroundStyle(.secondary)
+                Image(systemName: "xmark")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IconButtonStyle(diameter: 26, filled: false))
             .accessibilityLabel("Clear selection")
-            .interactiveLift3D(intensity: 0.46, cornerRadius: 6)
             Text("\(selectionCount) selected")
-                .font(.system(size: 11.5, weight: .semibold))
-                .foregroundStyle(.primary)
+                .typo(.label)
+                .foregroundStyle(Brand.ink)
 
             Spacer()
 
-            Button("Add Tag…", systemImage: "tag", action: onAddTag)
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+            Button("Add tag…", systemImage: "tag", action: onAddTag)
+                .buttonStyle(PillButtonStyle(size: .small))
                 .disabled(selectionCount != 1)
-                .interactiveLift3D(intensity: 0.54, cornerRadius: 7)
 
             Button("Export", systemImage: "square.and.arrow.up", action: onExport)
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .interactiveLift3D(intensity: 0.54, cornerRadius: 7)
+                .buttonStyle(PillButtonStyle(size: .small))
 
             Button("Delete", systemImage: "trash", role: .destructive) {
                 confirmDelete = true
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .tint(.red)
-            .interactiveLift3D(intensity: 0.54, cornerRadius: 7)
+            .buttonStyle(PillButtonStyle(kind: .destructive, size: .small))
             .confirmationDialog(
                 "Delete \(selectionCount) macro\(selectionCount == 1 ? "" : "s")?",
                 isPresented: $confirmDelete,
@@ -874,16 +862,10 @@ private struct SelectionToolbar: View {
                 Text("This can't be undone.")
             }
         }
-        .padding(.horizontal, 10)
+        .padding(.leading, 8)
+        .padding(.trailing, 6)
         .padding(.vertical, 6)
-        .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(Color.accentColor.opacity(0.10))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(Color.accentColor.opacity(0.40), lineWidth: 0.6)
-                )
-        )
+        .cardSurface(cornerRadius: 16, fill: Brand.surface3)
     }
 }
 
@@ -940,11 +922,10 @@ private struct MacroCard: View {
     }
 
     private var strokeColor: Color {
-        if isPlaying { return cardAccentColor(for: macro.accent).opacity(0.95) }
-        if isSelected { return Brand.sigBlue.opacity(0.85) }
-        if isCurrent { return cardAccentColor(for: macro.accent).opacity(0.45) }
-        if dragOver { return Color.accentColor.opacity(0.6) }
-        return Color.primary.opacity(0.10)
+        if isPlaying { return Brand.accent }
+        if isSelected || isCurrent { return Brand.ink }
+        if dragOver { return Brand.muted }
+        return Brand.line
     }
 
     var body: some View {
@@ -1008,63 +989,31 @@ private struct MacroCard: View {
             }
     }
 
+    /// The card: `surface` inside a 1px line, never a coloured wash. Current
+    /// and selected cards take an ink ring; a playing card takes an accent one.
     private var styledCard: some View {
         cardContent
-            .padding(14)
+            .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background { cardBackground }
+            .background(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(hovered || isSelected ? Brand.surface3 : Brand.surface)
+            )
             .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(strokeColor, lineWidth: (isPlaying || isCurrent || isSelected) ? 1 : 0.5)
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(strokeColor, lineWidth: (isCurrent || isSelected) && !isPlaying ? 1.5 : 1)
             )
-            .overlay(alignment: .bottomLeading) {
-                if isPlaying {
-                    GeometryReader { proxy in
-                        Capsule(style: .continuous)
-                            .fill(LinearGradient(
-                                colors: [cardAccentColor(for: macro.accent).opacity(0.75),
-                                         cardAccentColor(for: macro.accent)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            ))
-                            .frame(width: max(5, proxy.size.width * max(0, min(1, playProgress))), height: 2.5)
-                            .shadow(color: cardAccentColor(for: macro.accent).opacity(0.45), radius: 3)
-                            .animation(.linear(duration: 0.10), value: playProgress)
-                    }
-                    .frame(height: 2.5)
-                    .padding(.horizontal, 4)
-                    .padding(.bottom, 1.5)
-                }
-            }
+            // Keyboard focus: a solid ink ring just outside the card.
             .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(Color.accentColor.opacity(cardFocused ? 0.9 : 0), lineWidth: 2.5)
+                RoundedRectangle(cornerRadius: 23, style: .continuous)
+                    .strokeBorder(Brand.ink.opacity(cardFocused ? 1 : 0), lineWidth: 2)
+                    .padding(-4)
             )
-            .shadow(
-                color: .black.opacity(hovered ? 0.10 : 0.035),
-                radius: hovered ? 8 : 3,
-                y: 2
-            )
-            .animation(.spring(response: 0.25, dampingFraction: 0.85), value: hovered)
+            .animation(Brand.quick, value: hovered)
             .animation(Brand.spring, value: isCurrent)
             .animation(Brand.spring, value: isSelected)
             .animation(Brand.spring, value: cardFocused)
             .animation(Brand.spring, value: dragOver)
-    }
-
-    /// The card surface. Cards are the CONTENT layer, so per Apple's Liquid Glass
-    /// guidance they are NOT glass — glass belongs to the floating control layer
-    /// (Record button, HUD, countdown). A card is an opaque adaptive surface;
-    /// current state is a restrained accent fill + the stroke overlay,
-    /// never a heavy colored wash.
-    @ViewBuilder
-    private var cardBackground: some View {
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        let tint = cardAccentColor(for: macro.accent)
-        ZStack {
-            shape.fill(Brand.surface)
-            shape.fill(isSelected ? Brand.sigBlue.opacity(0.07) : tint.opacity(isPlaying ? 0.04 : 0))
-        }
     }
 
     @ViewBuilder
@@ -1097,57 +1046,54 @@ private struct MacroCard: View {
 
     private var cardContent: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 10) {
-                MacroIconView(macro: macro, onSetIcon: onSetIcon)
-                VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .center, spacing: 12) {
+                MacroIconView(macro: macro, isSelected: isSelected, onSetIcon: onSetIcon)
+                VStack(alignment: .leading, spacing: 2) {
                     if isRenaming {
                         TextField("Name", text: $renameText, onCommit: onCommitRename)
                             .textFieldStyle(.plain)
-                            .font(.system(size: 13, weight: .semibold))
-                            .padding(4)
-                            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 4))
+                            .typo(.cardTitle)
+                            .foregroundStyle(Brand.ink)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .fieldSurface(focused: true, cornerRadius: 9)
                             .focused($renameFocused)
                             .onAppear { renameFocused = true }
                     } else {
                         Text(macro.name)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.primary)
+                            .typo(.cardTitle)
+                            .foregroundStyle(Brand.ink)
                             .lineLimit(1)
                     }
                     Text(isPlaying ? "Playing now" : (isCurrent ? "Current macro" : "Edited \(RelativeTime.string(from: macro.modifiedAt))"))
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(isPlaying ? AnyShapeStyle(Brand.red500) : AnyShapeStyle(.secondary))
+                        .typo(.caption)
+                        .foregroundStyle(isPlaying ? Brand.accent : Brand.muted)
+                        .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 Button(action: onToggleFavorite) {
                     Image(systemName: macro.favorite ? "star.fill" : "star")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(macro.favorite ? AnyShapeStyle(Brand.sigAmber) : AnyShapeStyle(.tertiary))
-                        .frame(width: 24, height: 24)
+                        .foregroundStyle(macro.favorite ? AnyShapeStyle(Brand.ink) : AnyShapeStyle(.foreground))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(IconButtonStyle(diameter: 28, filled: false))
                 .help(macro.favorite ? "Remove favorite" : "Add favorite")
                 .accessibilityLabel(macro.favorite ? "Remove favorite" : "Add favorite")
             }
 
-            MiniWaveform(
-                events: macro.events,
-                progress: isPlaying ? playProgress : nil,
-                progressTint: cardAccentColor(for: macro.accent)
-            )
-            .frame(height: 26)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .background(Color.primary.opacity(0.025), in: RoundedRectangle(cornerRadius: 6))
-            .accessibilityHidden(true)
+            MiniWaveform(events: macro.events, progress: isPlaying ? playProgress : nil)
+                .frame(height: 26)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(Brand.surface2, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityHidden(true)
 
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 metaRow
                 Spacer(minLength: 4)
                 Text("\(macro.eventCount) events")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.secondary)
+                    .typo(.caption)
+                    .foregroundStyle(Brand.muted)
                     .lineLimit(1)
                 if let hk = macro.hotkey {
                     Button(action: onAssignHotkey) { KeyCapView(text: hk.name, size: .sm) }
@@ -1158,51 +1104,61 @@ private struct MacroCard: View {
 
             if !macro.tags.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 5) {
+                    HStack(spacing: 6) {
                         ForEach(macro.tags, id: \.self) { tag in
-                            Text(tag)
-                                .font(.system(size: 9.5, weight: .medium))
-                                .foregroundStyle(.secondary)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 3)
-                                .background(Color.primary.opacity(0.05), in: Capsule())
+                            StatusPill(text: tag)
                         }
                     }
                 }
-                .frame(height: 20)
+                .frame(height: 24)
             }
 
-            Divider().opacity(0.55)
+            playbackRule
 
             HStack(spacing: 8) {
                 Button(action: onPlay) {
                     Label(isPlaying ? "Stop" : "Play", systemImage: isPlaying ? "stop.fill" : "play.fill")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(isPlaying ? AnyShapeStyle(Brand.red500) : AnyShapeStyle(.primary))
-                        .padding(.horizontal, 11)
-                        .frame(height: 28)
-                        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
                 }
-                .buttonStyle(HoverPressButtonStyle(pressScale: 0.98))
+                .buttonStyle(PillButtonStyle(kind: isPlaying ? .playing : .standard, size: .small))
                 .help(isPlaying ? "Stop playback" : "Play this macro")
 
                 LoopChip(loops: macro.loops, onChange: onSetLoops)
                 Spacer(minLength: 0)
-                CardActionButton(systemImage: "slider.horizontal.3", tint: .primary, label: "Edit \(macro.name)") { onEdit() }
-                    .help("Edit macro")
+                Button(action: onEdit) {
+                    Image(systemName: "slider.horizontal.3")
+                }
+                .buttonStyle(IconButtonStyle(diameter: 28, filled: false))
+                .help("Edit macro")
+                .accessibilityLabel("Edit \(macro.name)")
                 Menu { cardMenuItems } label: {
                     Image(systemName: "ellipsis")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 28, height: 28)
-                        .contentShape(Rectangle())
                 }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
+                .tint(Brand.muted)
+                .fixedSize()
                 .frame(width: 28, height: 28)
                 .accessibilityLabel("More actions")
             }
         }
+    }
+
+    /// The rule above the actions. While the macro plays it fills with accent
+    /// to show how far along it is.
+    private var playbackRule: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(isPlaying ? Brand.surface2 : Brand.lineSoft)
+                if isPlaying {
+                    Capsule()
+                        .fill(Brand.accent)
+                        .frame(width: max(3, proxy.size.width * max(0, min(1, playProgress))))
+                        .animation(.linear(duration: 0.10), value: playProgress)
+                }
+            }
+        }
+        .frame(height: isPlaying ? 3 : 1)
     }
 
     /// What VoiceOver reads for the whole card.
@@ -1218,30 +1174,30 @@ private struct MacroCard: View {
 
     @ViewBuilder
     private var metaRow: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 6) {
             if isPlaying {
                 Image(systemName: "waveform.path")
-                    .font(.system(size: 8.5, weight: .bold))
-                    .foregroundStyle(cardAccentColor(for: macro.accent))
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(Brand.accent)
                     .symbolEffect(.variableColor.iterative, options: .repeating)
                 Text(totalLoops > 0 ? "\(max(1, currentLoop))/\(totalLoops)" : "loop \(max(1, currentLoop))")
-                    .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(cardAccentColor(for: macro.accent))
+                    .typo(.mono)
+                    .foregroundStyle(Brand.accent)
                     .contentTransition(.numericText())
             } else {
                 Text(durationText)
-                    .font(.system(size: 11, weight: .medium, design: .monospaced))
-                    .foregroundStyle(.secondary)
+                    .typo(.mono)
+                    .foregroundStyle(Brand.muted)
             }
             if abs(macro.speed - 1.0) > 0.01 {
                 Text(formatSpeed(macro.speed))
-                    .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(Brand.sigViolet)
+                    .typo(.mono)
+                    .foregroundStyle(Brand.ink2)
             }
             if macro.chainTo != nil {
                 Image(systemName: "arrow.right")
-                    .font(.system(size: 8, weight: .black))
-                    .foregroundStyle(.tertiary)
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(Brand.muted)
                     .help(chainTargetName.map { "Chains to \($0)" } ?? "Chained")
             }
         }
@@ -1342,6 +1298,8 @@ private struct MacroCard: View {
 
 private struct MacroIconView: View {
     let macro: SavedMacro
+    /// A card picked for a bulk action shows a tick where its icon was.
+    var isSelected = false
     let onSetIcon: (String?) -> Void
 
     private static let symbolPalette: [String] = [
@@ -1353,7 +1311,6 @@ private struct MacroIconView: View {
     ]
 
     var body: some View {
-        let tint = cardAccentColor(for: macro.accent)
         Menu {
             Section("SF Symbol") {
                 ForEach(Self.symbolPalette, id: \.self) { s in
@@ -1367,44 +1324,22 @@ private struct MacroIconView: View {
             Divider()
             Button("Reset", role: .destructive) { onSetIcon(nil) }
         } label: {
-            ZStack {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(tint.opacity(0.09))
-                Image(systemName: macro.icon ?? "wave.3.right")
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(tint)
-            }
-            .frame(width: 36, height: 36)
+            Image(systemName: isSelected ? "checkmark" : (macro.icon ?? "wave.3.right"))
+                .font(.system(size: 16, weight: .medium))
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
-        .frame(width: 36, height: 36)
+        // macOS draws a menu's label itself, in the tint. Left to stretch, it
+        // pins the glyph to the leading edge, so hug it and let the tile centre it.
+        .tint(isSelected ? Brand.onInk : cardAccentColor(for: macro.accent))
+        .fixedSize()
+        .frame(width: 40, height: 40)
+        .background(
+            isSelected ? Brand.ink : Brand.surface2,
+            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+        )
         .help("Change icon")
         .accessibilityLabel("Change icon")
-    }
-}
-
-private struct CardActionButton: View {
-    let systemImage: String
-    let tint: Color
-    var label: String = ""
-    let action: () -> Void
-    @State private var hovered = false
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(hovered ? AnyShapeStyle(tint) : AnyShapeStyle(Color.secondary))
-                .frame(width: 28, height: 28)
-                .background(
-                    RoundedRectangle(cornerRadius: 5, style: .continuous)
-                        .fill(Color.primary.opacity(hovered ? 0.08 : 0))
-                )
-        }
-        .buttonStyle(.plain)
-        .onHover { hovered = $0 }
-        .accessibilityLabel(label.isEmpty ? systemImage : label)
     }
 }
 
@@ -1413,7 +1348,6 @@ private struct CardActionButton: View {
 struct MiniWaveform: View {
     let events: [RecordedEvent]
     var progress: Double? = nil
-    var progressTint: Color = Brand.sigGreen
 
     var body: some View {
         GeometryReader { geo in
@@ -1424,15 +1358,15 @@ struct MiniWaveform: View {
             let bars = sampleEvents(maxBars: 60, width: w, dur: dur)
 
             ZStack(alignment: .leading) {
-                Capsule(style: .continuous)
-                    .fill(Color.primary.opacity(0.05))
-                    .frame(height: h * 0.5)
+                Rectangle()
+                    .fill(Brand.line)
+                    .frame(height: 1)
                     .frame(maxHeight: .infinity, alignment: .center)
 
                 ForEach(bars.indices, id: \.self) { i in
                     let b = bars[i]
                     RoundedRectangle(cornerRadius: 1, style: .continuous)
-                        .fill(color(for: b.kind).opacity(b.isImpact ? 1.0 : 0.7))
+                        .fill(color(for: b.kind))
                         .frame(
                             width: b.isImpact ? 2 : 1.2,
                             height: b.isImpact ? h * 0.95 : h * 0.45
@@ -1440,16 +1374,16 @@ struct MiniWaveform: View {
                         .offset(x: b.x)
                 }
 
+                // Playback is the accent's one job: the played part and the playhead.
                 if let progress {
                     let clamped = max(0, min(1, progress))
                     Rectangle()
-                        .fill(progressTint.opacity(0.10))
+                        .fill(Brand.accent.opacity(0.12))
                         .frame(width: w * clamped, height: h)
                     RoundedRectangle(cornerRadius: 1, style: .continuous)
-                        .fill(progressTint)
+                        .fill(Brand.accent)
                         .frame(width: 1.5, height: h)
                         .offset(x: max(0, w * clamped - 1))
-                        .shadow(color: progressTint.opacity(0.55), radius: 2)
                         .animation(.linear(duration: 0.10), value: clamped)
                 }
             }
@@ -1490,36 +1424,46 @@ private struct EmptyState: View {
     let countdownSeconds: Int
     let onPrimaryAction: () -> Void
 
+    /// Nothing recorded yet and nothing narrowing the list.
+    private var isFirstRun: Bool { filter == .all && !hasSearch }
+
     var body: some View {
-        VStack(spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(Brand.red500.opacity(0.06))
-                    .frame(width: 68, height: 68)
+        VStack(spacing: 14) {
+            if isFirstRun {
+                DotOrb(size: 104)
+                (Text("Your next routine, ").foregroundStyle(Brand.ink)
+                    + Text("on repeat.").foregroundStyle(Brand.muted))
+                    .typo(.title)
+                    .multilineTextAlignment(.center)
+            } else {
                 Image(systemName: hasSearch ? "magnifyingglass" : (filter == .favorites ? "star" : "tray"))
-                    .font(.system(size: 25, weight: .light))
-                    .foregroundStyle(Brand.red500.opacity(0.75))
+                    .font(.system(size: 24, weight: .regular))
+                    .foregroundStyle(Brand.ink)
+                    .frame(width: 64, height: 64)
+                    .background(Brand.surface2, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                Text(title)
+                    .typo(.statusLine)
+                    .foregroundStyle(Brand.ink)
+                    .multilineTextAlignment(.center)
             }
-            Text(title)
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(.primary)
             Text(subtitle)
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
+                .typo(.list)
+                .foregroundStyle(Brand.muted)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 280)
+                .frame(maxWidth: 320)
 
             Button(action: onPrimaryAction) {
-                Text(primaryActionTitle)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(filter == .all && !hasSearch ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                    .padding(.horizontal, 14)
-                    .frame(height: 34)
-                    .background(filter == .all && !hasSearch ? Brand.red500 : Brand.surface, in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Brand.hairline))
+                HStack(spacing: 8) {
+                    if isFirstRun {
+                        Circle()
+                            .fill(Brand.recOnInk)
+                            .frame(width: 9, height: 9)
+                    }
+                    Text(primaryActionTitle)
+                }
             }
-            .buttonStyle(HoverPressButtonStyle())
-            .padding(.top, 2)
+            .buttonStyle(PillButtonStyle(kind: isFirstRun ? .primary : .standard, size: isFirstRun ? .large : .regular))
+            .padding(.top, 6)
         }
         .padding(24)
     }
@@ -1550,8 +1494,8 @@ private struct EmptyState: View {
     }
 
     private var primaryActionTitle: String {
-        if hasSearch { return "Clear Search" }
-        return filter == .all ? "Record First Macro" : "Show All Macros"
+        if hasSearch { return "Clear search" }
+        return filter == .all ? "Record your first macro" : "Show all macros"
     }
 }
 
@@ -1564,36 +1508,34 @@ private struct LibraryFooter: View {
 
     var body: some View {
         if compact {
-            HStack(spacing: 16) {
+            HStack(spacing: 4) {
                 Button("Library", systemImage: "sidebar.left") { controller.showMainWindow() }
                 Button("Editor", systemImage: "slider.horizontal.3") { controller.openEditor() }
                 Spacer()
                 Button("Settings", systemImage: "gearshape") { controller.showSettingsWindow() }
             }
-            .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(.secondary)
-            .buttonStyle(.plain)
+            .buttonStyle(QuietButtonStyle())
         } else {
-        VStack(spacing: 0) {
-            FooterRow(
-                icon: "plus",
-                label: "New macro",
-                rightAccessory: AnyView(KeyCapView(text: "⌘R", size: .sm)),
-                action: { controller.toggleRecording() }
-            )
-            FooterRow(
-                icon: "slider.horizontal.below.rectangle",
-                label: "Open editor",
-                rightAccessory: nil,
-                action: { controller.openEditor() }
-            )
-            FooterRow(
-                icon: "gearshape",
-                label: "Settings",
-                rightAccessory: AnyView(KeyCapView(text: "⌘,", size: .sm)),
-                action: { controller.showSettingsWindow() }
-            )
-        }
+            VStack(spacing: 1) {
+                FooterRow(
+                    icon: "plus",
+                    label: "New macro",
+                    rightAccessory: AnyView(KeyCapView(text: "⌘R", size: .sm)),
+                    action: { controller.toggleRecording() }
+                )
+                FooterRow(
+                    icon: "slider.horizontal.below.rectangle",
+                    label: "Open editor",
+                    rightAccessory: nil,
+                    action: { controller.openEditor() }
+                )
+                FooterRow(
+                    icon: "gearshape",
+                    label: "Settings",
+                    rightAccessory: AnyView(KeyCapView(text: "⌘,", size: .sm)),
+                    action: { controller.showSettingsWindow() }
+                )
+            }
         }
     }
 }
@@ -1607,24 +1549,25 @@ private struct FooterRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 9) {
+            HStack(spacing: 10) {
                 Image(systemName: icon)
-                    .font(.system(size: 10.5, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 14)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(hovered ? Brand.ink : Brand.muted)
+                    .frame(width: 18)
                 Text(label)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.primary)
+                    .typo(.list)
+                    .foregroundStyle(hovered ? Brand.ink : Brand.ink2)
                     .lineLimit(1)
                 Spacer()
                 if let r = rightAccessory { r }
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 7)
+            .padding(.horizontal, 9)
+            .frame(height: 34)
             .background(
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(Color.primary.opacity(hovered ? 0.06 : 0))
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(hovered ? Brand.surface2 : Color.clear)
             )
+            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
@@ -1642,18 +1585,18 @@ private struct PermissionBanner: View {
     let inputMonitoringGranted: Bool
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             Image(systemName: "exclamationmark.shield.fill")
-                .foregroundStyle(.orange)
-                .font(.system(size: 14))
+                .font(.system(size: 15))
+                .foregroundStyle(Brand.maybe)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("Permissions required")
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(.primary)
+                    .typo(.label)
+                    .foregroundStyle(Brand.ink)
                 Text("Grant Accessibility & Input Monitoring to record and replay.")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
+                    .typo(.caption)
+                    .foregroundStyle(Brand.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -1666,18 +1609,11 @@ private struct PermissionBanner: View {
                     controller.openInputMonitoringPrefs()
                 }
             }
-            .buttonStyle(PillButtonStyle(tint: .orange))
+            .buttonStyle(PillButtonStyle(kind: .primary, size: .small))
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .background(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(Color.orange.opacity(0.10))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .strokeBorder(Color.orange.opacity(0.45), lineWidth: 0.8)
-                )
-        )
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Brand.maybeBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
 #endif
@@ -1709,24 +1645,16 @@ struct LoopChip: View {
                 showCustom = true
             }
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: loops <= 0 ? "infinity" : "repeat")
-                    .font(.system(size: 10, weight: .medium))
-                Text(loops <= 0 ? "∞" : "\(loops)×")
-                    .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-            }
-            .foregroundStyle(hovered ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-            .frame(minWidth: 24)
-            .padding(.horizontal, 6)
-            .frame(height: 28)
-            .background(
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(Color.primary.opacity(hovered ? 0.10 : 0.05))
-            )
+            Label(loops <= 0 ? "∞" : "\(loops)×", systemImage: loops <= 0 ? "infinity" : "repeat")
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
+        // macOS draws a menu's label itself, in the tint; the pill goes around it.
+        .tint(Brand.ink2)
         .fixedSize()
+        .padding(.horizontal, 10)
+        .frame(height: 28)
+        .background(hovered ? Brand.line : Brand.surface2, in: Capsule())
         .help(loops <= 0 ? "Repeats continuously" : (loops == 1 ? "Plays once" : "Repeats \(loops) times"))
         .accessibilityLabel(loops <= 0 ? "Repeat: continuous" : "Repeat: \(loops) times")
         .onHover { hovered = $0 }
@@ -1762,65 +1690,61 @@ private struct HotkeyAssignmentSheet: View {
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Assign Hotkey").font(.system(size: 14, weight: .semibold))
-                Text("Press F-key to play **\(macro.name)** from any app.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                Text("Assign hotkey")
+                    .typo(.heading)
+                    .foregroundStyle(Brand.ink)
+                Text("Choose an F-key to play **\(macro.name)** from any app.")
+                    .typo(.caption)
+                    .foregroundStyle(Brand.muted)
             }
 
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 56))], spacing: 6) {
                 ForEach(fkeys, id: \.0) { (code, name) in
                     let inUse = allHotkeys.contains(code) && code != currentHotkey?.keyCode
+                    let on = selected == code
                     Button {
                         selected = code
                     } label: {
                         Text(name)
-                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                            .foregroundStyle(inUse ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
+                            .typo(.mono)
+                            .foregroundStyle(on ? Brand.onInk : Brand.ink)
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
-                            .background(
-                                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                    .fill(selected == code ? Color.accentColor.opacity(0.30) : Color.primary.opacity(0.06))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                            .strokeBorder(selected == code ? Color.accentColor : Color.primary.opacity(0.10),
-                                                          lineWidth: selected == code ? 1.4 : 0.5)
-                                    )
-                            )
+                            .frame(height: 34)
+                            .background(on ? Brand.ink : Brand.surface2, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .disabled(inUse)
+                    .opacity(inUse ? 0.45 : 1)
                     .help(inUse ? "Already in use" : "")
-                    .interactiveLift3D(intensity: 0.56, cornerRadius: 7)
+                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
 
-            HStack {
+            HStack(spacing: 8) {
                 if currentHotkey != nil {
-                Button("Clear") { onSave(nil) }
-                    .controlSize(.regular)
-                    .interactiveLift3D(intensity: 0.50, cornerRadius: 7)
+                    Button("Clear") { onSave(nil) }
+                        .buttonStyle(PillButtonStyle(kind: .destructive))
                 }
                 Spacer()
                 Button("Cancel", action: onCancel)
                     .keyboardShortcut(.cancelAction)
-                    .interactiveLift3D(intensity: 0.50, cornerRadius: 7)
+                    .buttonStyle(PillButtonStyle())
                 Button("Assign") {
                     if let s = selected, let pair = fkeys.first(where: { $0.0 == s }) {
                         onSave(HotkeyBinding(keyCode: pair.0, name: pair.1))
                     }
                 }
                 .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(PillButtonStyle(kind: .primary))
                 .disabled(selected == nil)
-                .interactiveLift3D(intensity: 0.68, cornerRadius: 8)
             }
         }
-        .padding(20)
-        .frame(width: 380)
+        .padding(24)
+        .frame(width: 400)
+        .background(Brand.bg)
         .onAppear { selected = currentHotkey?.keyCode }
     }
 }
@@ -1834,46 +1758,48 @@ private struct NotesSheet: View {
     let onCancel: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Notes").font(.system(size: 14, weight: .semibold))
+                Text("Notes")
+                    .typo(.heading)
+                    .foregroundStyle(Brand.ink)
                 Text("A free-form scratchpad attached to **\(macro.name)**.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .typo(.caption)
+                    .foregroundStyle(Brand.muted)
             }
 
             ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .stroke(Color.primary.opacity(0.15), lineWidth: 0.5)
                 if text.isEmpty {
                     Text("What does this macro do? When did you build it? Any caveats…")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.tertiary)
-                        .padding(.horizontal, 8)
-                        .padding(.top, 7)
+                        .typo(.list)
+                        .foregroundStyle(Brand.muted)
+                        .padding(.horizontal, 14)
+                        .padding(.top, 12)
                         .allowsHitTesting(false)
                 }
                 TextEditor(text: $text)
                     .scrollContentBackground(.hidden)
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 4)
-                    .font(.system(size: 12))
+                    .typo(.list)
+                    .foregroundStyle(Brand.ink)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 12)
             }
             .frame(minHeight: 200, idealHeight: 220)
+            .fieldSurface(cornerRadius: 14)
 
-            HStack {
+            HStack(spacing: 8) {
                 Spacer()
                 Button("Cancel", action: onCancel)
                     .keyboardShortcut(.cancelAction)
-                    .interactiveLift3D(intensity: 0.50, cornerRadius: 7)
+                    .buttonStyle(PillButtonStyle())
                 Button("Save", action: onSave)
                     .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
-                    .interactiveLift3D(intensity: 0.68, cornerRadius: 8)
+                    .buttonStyle(PillButtonStyle(kind: .primary))
             }
         }
-        .padding(20)
-        .frame(width: 460)
+        .padding(24)
+        .frame(width: 480)
+        .background(Brand.bg)
     }
 }
 
@@ -1888,32 +1814,41 @@ private struct TagAssignmentSheet: View {
     let onDone: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Tags").font(.system(size: 14, weight: .semibold))
+                Text("Tags")
+                    .typo(.heading)
+                    .foregroundStyle(Brand.ink)
                 Text("Tag **\(macro.name)** to organize your library.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .typo(.caption)
+                    .foregroundStyle(Brand.muted)
             }
 
-            HStack {
-                TextField("New tag", text: $tagText, onCommit: {
-                    onAdd(tagText)
-                })
-                .textFieldStyle(.roundedBorder)
+            HStack(spacing: 8) {
+                TextField("New tag", text: $tagText, prompt: Text("New tag").foregroundStyle(Brand.muted))
+                .onSubmit { onAdd(tagText) }
+                .textFieldStyle(.plain)
+                .typo(.list)
+                .foregroundStyle(Brand.ink)
+                .padding(.horizontal, 12)
+                .frame(height: 36)
+                .fieldSurface()
                 Button("Add") { onAdd(tagText) }
                     .keyboardShortcut(.defaultAction)
+                    .buttonStyle(PillButtonStyle())
                     .disabled(tagText.trimmingCharacters(in: .whitespaces).isEmpty)
-                    .interactiveLift3D(intensity: 0.56, cornerRadius: 7)
             }
 
             if !macro.tags.isEmpty {
-                Text("Current").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                Text("Current")
+                    .typo(.label)
+                    .foregroundStyle(Brand.muted)
                 FlowChips(items: macro.tags, onRemove: onRemove)
             }
             if !allTags.isEmpty {
-                Text("Suggestions").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
-                    .padding(.top, 2)
+                Text("Suggestions")
+                    .typo(.label)
+                    .foregroundStyle(Brand.muted)
                 FlowChips(items: allTags.filter { !macro.tags.contains($0) }, onRemove: nil, onAdd: onAdd)
             }
 
@@ -1921,12 +1856,12 @@ private struct TagAssignmentSheet: View {
                 Spacer()
                 Button("Done", action: onDone)
                     .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
-                    .interactiveLift3D(intensity: 0.68, cornerRadius: 8)
+                    .buttonStyle(PillButtonStyle(kind: .primary))
             }
         }
-        .padding(20)
-        .frame(width: 380)
+        .padding(24)
+        .frame(width: 400)
+        .background(Brand.bg)
     }
 }
 
@@ -1939,20 +1874,24 @@ private struct FlowChips: View {
         VStack(alignment: .leading) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 6)], alignment: .leading, spacing: 6) {
                 ForEach(items, id: \.self) { t in
-                    HStack(spacing: 4) {
-                        Text(t).font(.system(size: 10, weight: .semibold))
+                    HStack(spacing: 5) {
+                        Text(t)
+                            .typo(.pill)
+                            .lineLimit(1)
                         if let onRemove {
                             Button { onRemove(t) } label: {
-                                Image(systemName: "xmark.circle.fill").font(.system(size: 9))
+                                Image(systemName: "xmark")
+                                    .font(.system(size: 8, weight: .bold))
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("Remove \(t)")
                         }
                     }
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(Capsule().fill(Color.accentColor.opacity(0.18)))
+                    .foregroundStyle(Brand.ink2)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Brand.surface2, in: Capsule())
                     .onTapGesture { onAdd?(t) }
-                    .interactiveLift3D(intensity: 0.38, cornerRadius: 999)
                 }
             }
         }
@@ -1997,39 +1936,38 @@ struct SettingsPanel: View {
     }
 
     var body: some View {
-        ZStack {
-            VisualEffectBackground(material: inWindow ? .windowBackground : .popover)
-            VStack(alignment: .leading, spacing: 14) {
-                settingsHeader
+        VStack(alignment: .leading, spacing: 20) {
+            settingsHeader
 
-                if inWindow {
-                    HStack(alignment: .top, spacing: 14) {
-                        VStack(alignment: .leading, spacing: 14) {
-                            generalGroup
-                            recordingGroup
-                            permissionsGroup
-                        }
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
-
-                        VStack(alignment: .leading, spacing: 14) {
-                            hotkeysGroup
-                            playbackGroup
-                        }
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
+            if inWindow {
+                HStack(alignment: .top, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 20) {
+                        generalGroup
+                        recordingGroup
+                        permissionsGroup
                     }
-                } else {
-                    hotkeysGroup
-                    generalGroup
-                    recordingGroup
-                    playbackGroup
-                    permissionsGroup
-                }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
 
-                settingsFooter
+                    VStack(alignment: .leading, spacing: 20) {
+                        hotkeysGroup
+                        playbackGroup
+                    }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                }
+            } else {
+                hotkeysGroup
+                generalGroup
+                recordingGroup
+                playbackGroup
+                permissionsGroup
             }
-            .padding(inWindow ? 18 : 14)
+
+            settingsFooter
         }
-        .frame(width: inWindow ? 580 : 340)
+        .padding(inWindow ? 28 : 16)
+        .frame(width: inWindow ? 740 : 360)
+        .background(Brand.bg)
+        .tint(Brand.ink)
         .alert("Custom loop count", isPresented: $showCustomLoop) {
             TextField("e.g. 42", text: $customLoopText)
             Button("Cancel", role: .cancel) {}
@@ -2044,95 +1982,95 @@ struct SettingsPanel: View {
     }
 
     private var settingsHeader: some View {
-        HStack(spacing: 10) {
-            BrandMark(size: inWindow ? 32 : 26)
-            VStack(alignment: .leading, spacing: 1) {
+        HStack(spacing: 12) {
+            BrandMark(size: inWindow ? 36 : 28)
+            VStack(alignment: .leading, spacing: 2) {
                 Text("TinyRecorder")
-                    .font(.system(size: inWindow ? 16 : 13, weight: .semibold))
+                    .typo(.heading)
+                    .foregroundStyle(Brand.ink)
                 Text("Recording and playback preferences")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.secondary)
+                    .typo(.caption)
+                    .foregroundStyle(Brand.muted)
             }
             Spacer()
             Text(appVersion)
-                .font(.system(size: 10, weight: .medium, design: .monospaced))
-                .foregroundStyle(.tertiary)
+                .typo(.mono)
+                .foregroundStyle(Brand.muted)
         }
     }
 
     private var hotkeysGroup: some View {
-        settingsGroup("Hotkeys", systemImage: "keyboard") {
+        settingsGroup("Hotkeys") {
             hotkeyRow(title: "Record / Stop", binding: Binding(
                 get: { state.recordHotkey },
                 set: { state.recordHotkey = $0; controller.reapplyHotkeys() }
             ))
+            Hairline(soft: true)
             hotkeyRow(title: "Stop everything", binding: Binding(
                 get: { state.stopHotkey },
                 set: { state.stopHotkey = $0; controller.reapplyHotkeys() }
             ))
+            Hairline(soft: true)
             hotkeyRow(title: "Play", binding: Binding(
                 get: { state.playHotkey },
                 set: { state.playHotkey = $0; controller.reapplyHotkeys() }
             ))
-            Text("Control shortcut keystrokes are excluded from recordings. Other input is still recorded while a hotkey is held.")
-                .font(.system(size: 10))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Hairline(soft: true)
+            settingsNote("Control shortcut keystrokes are excluded from recordings. Other input is still recorded while a hotkey is held.")
         }
     }
 
     private var generalGroup: some View {
-        settingsGroup("General", systemImage: "macwindow") {
-            HStack {
-                Text("Show as").font(.system(size: 11.5))
-                Spacer()
-                Picker("", selection: Binding(
-                    get: { state.menuBarOnly },
-                    set: { controller.setMenuBarOnly($0) }
-                )) {
-                    Text("Dock app").tag(false)
-                    Text("Menu bar only").tag(true)
-                }
-                .labelsHidden()
-                .frame(width: 130)
+        settingsGroup("General") {
+            settingsRow(
+                "Show as",
+                help: "Menu bar only hides the Dock icon. Open TinyRecorder from its menu-bar icon."
+            ) {
+                SegmentedPicker(
+                    segments: [
+                        Segment(value: false, label: "Dock app"),
+                        Segment(value: true, label: "Menu bar only"),
+                    ],
+                    selection: Binding(
+                        get: { state.menuBarOnly },
+                        set: { controller.setMenuBarOnly($0) }
+                    )
+                )
             }
-            Text("Menu bar only hides the Dock icon. Open TinyRecorder from its menu-bar icon.")
-                .font(.system(size: 10))
-                .foregroundStyle(.tertiary)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private var recordingGroup: some View {
-        settingsGroup("Recording", systemImage: "record.circle") {
-            HStack {
-                Text("Countdown").font(.system(size: 11.5))
-                Spacer()
-                Picker("", selection: $state.countdownSeconds) {
-                    Text("Off").tag(0)
-                    Text("1s").tag(1)
-                    Text("3s").tag(3)
-                    Text("5s").tag(5)
-                }
-                .labelsHidden()
-                .frame(width: 100)
+        settingsGroup("Recording") {
+            settingsRow("Countdown") {
+                SegmentedPicker(
+                    segments: [
+                        Segment(value: 0, label: "Off"),
+                        Segment(value: 1, label: "1s"),
+                        Segment(value: 3, label: "3s"),
+                        Segment(value: 5, label: "5s"),
+                    ],
+                    selection: $state.countdownSeconds
+                )
             }
-            Toggle("Show floating HUD", isOn: $state.showRecordingHUD)
-                .font(.system(size: 11.5))
-                .toggleStyle(.switch)
-                .controlSize(.mini)
-            Toggle("Sound effects", isOn: $state.soundEnabled)
-                .font(.system(size: 11.5))
-                .toggleStyle(.switch)
-                .controlSize(.mini)
+            Hairline(soft: true)
+            Toggle(isOn: $state.showRecordingHUD) {
+                Text("Show floating HUD").typo(.control)
+            }
+            .toggleStyle(SwitchToggleStyle())
+            .padding(.vertical, 10)
+            Hairline(soft: true)
+            Toggle(isOn: $state.soundEnabled) {
+                Text("Sound effects").typo(.control)
+            }
+            .toggleStyle(SwitchToggleStyle())
+            .padding(.vertical, 10)
         }
     }
 
     private var playbackGroup: some View {
-        settingsGroup("Default playback", systemImage: "play.circle") {
-            HStack {
-                Text("Repeat").font(.system(size: 11.5))
-                Spacer()
+        settingsGroup("Default playback") {
+            settingsRow("Repeat") {
                 Menu {
                     Button("1× (no loop)") { state.loops = 1 }
                     Button("2×") { state.loops = 2 }
@@ -2149,43 +2087,49 @@ struct SettingsPanel: View {
                     }
                 } label: {
                     Text(state.loops <= 0 ? "∞ Continuous" : "\(state.loops)×")
-                        .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
                 }
-                .menuStyle(.borderlessButton)
-                .frame(width: 115)
+                .pillMenu()
             }
-            HStack {
-                Text("Speed").font(.system(size: 11.5))
-                Spacer()
-                Picker("", selection: $state.speed) {
-                    Text("0.5×").tag(0.5)
-                    Text("1×").tag(1.0)
-                    Text("2×").tag(2.0)
-                    Text("4×").tag(4.0)
+            Hairline(soft: true)
+            settingsRow("Speed") {
+                SegmentedPicker(
+                    segments: [
+                        Segment(value: 0.5, label: "0.5×"),
+                        Segment(value: 1.0, label: "1×"),
+                        Segment(value: 2.0, label: "2×"),
+                        Segment(value: 4.0, label: "4×"),
+                    ],
+                    selection: $state.speed
+                )
+            }
+            Hairline(soft: true)
+            Toggle(isOn: $state.hideDuringPlayback) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Hide TinyRecorder while playing")
+                        .typo(.control)
+                    Text("Prevents recorded coordinates from clicking TinyRecorder's own windows.")
+                        .typo(.caption)
+                        .foregroundStyle(Brand.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .labelsHidden()
-                .frame(width: 100)
             }
-            Toggle("Hide TinyRecorder while playing", isOn: $state.hideDuringPlayback)
-                .font(.system(size: 11.5))
-                .toggleStyle(.switch)
-                .controlSize(.mini)
-            Text("Prevents recorded coordinates from clicking TinyRecorder's own windows.")
-                .font(.system(size: 10))
-                .foregroundStyle(.tertiary)
-                .fixedSize(horizontal: false, vertical: true)
+            .toggleStyle(SwitchToggleStyle())
+            .padding(.vertical, 10)
+            Hairline(soft: true)
             Label("Move the mouse, click, scroll, or press a key to stop playback.", systemImage: "hand.raised")
-                .font(.system(size: 10))
-                .foregroundStyle(.secondary)
+                .typo(.caption)
+                .foregroundStyle(Brand.muted)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 10)
         }
     }
 
     private var permissionsGroup: some View {
-        settingsGroup("Permissions", systemImage: "lock.shield") {
+        settingsGroup("Permissions") {
             permissionRow(title: "Accessibility",
                           granted: state.accessibilityGranted,
                           action: controller.openAccessibilityPrefs)
+            Hairline(soft: true)
             permissionRow(title: "Input Monitoring",
                           granted: state.inputMonitoringGranted,
                           action: controller.openInputMonitoringPrefs)
@@ -2194,105 +2138,101 @@ struct SettingsPanel: View {
 
     private var settingsFooter: some View {
         HStack {
-            Button("Replay Welcome") { controller.showWelcome() }
-                .buttonStyle(.borderless)
-                .controlSize(.small)
-                .interactiveLift3D(intensity: 0.44, cornerRadius: 6)
+            Button("Replay welcome") { controller.showWelcome() }
             Spacer()
             Button("Quit TinyRecorder") { controller.quit() }
-                .buttonStyle(.borderless)
-                .controlSize(.small)
-                .interactiveLift3D(intensity: 0.44, cornerRadius: 6)
         }
-        .padding(.top, 2)
+        .buttonStyle(QuietButtonStyle())
     }
 
-    @ViewBuilder
-    private func settingsGroup<Content: View>(_ title: String, systemImage: String, @ViewBuilder content: () -> Content) -> some View {
+    /// A titled group of rows: a caps label over one card.
+    private func settingsGroup<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 5) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 9, weight: .semibold))
-                Text(title.uppercased())
-                    .font(.system(size: 9, weight: .semibold))
-                    .tracking(0.7)
-            }
-            .foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 8) { content() }
-                .padding(10)
-                .cardSurface(cornerRadius: 10)
+            Text(title.uppercased())
+                .typo(.monoLabel)
+                .foregroundStyle(Brand.muted)
+                .padding(.horizontal, 4)
+            VStack(alignment: .leading, spacing: 0) { content() }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 2)
+                .cardSurface()
         }
     }
 
-    /// One permission row: shows a green "Granted" status when the permission is
-    /// held, or a blue "Grant…" button (opens System Settings) when it isn't — so
-    /// an already-granted permission never lingers looking like an open prompt.
-    @ViewBuilder
+    /// One setting: what it is on the left, its control on the right, and any
+    /// help underneath at full width.
+    private func settingsRow<Control: View>(
+        _ title: String,
+        help: String? = nil,
+        @ViewBuilder control: () -> Control
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                Text(title)
+                    .typo(.control)
+                    .foregroundStyle(Brand.ink)
+                Spacer(minLength: 8)
+                control()
+            }
+            if let help {
+                Text(help)
+                    .typo(.caption)
+                    .foregroundStyle(Brand.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 10)
+    }
+
+    private func settingsNote(_ text: String) -> some View {
+        Text(text)
+            .typo(.caption)
+            .foregroundStyle(Brand.muted)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, 10)
+    }
+
+    /// One permission row: a Granted pill when the permission is held, or a
+    /// "Grant…" button (opens System Settings) when it isn't — so an
+    /// already-granted permission never lingers looking like an open prompt.
     private func permissionRow(title: String, granted: Bool, action: @escaping () -> Void) -> some View {
-        HStack(spacing: 8) {
-            Text(title).font(.system(size: 11.5))
-            Spacer()
+        settingsRow(title) {
             if granted {
-                HStack(spacing: 4) {
-                    Image(systemName: "checkmark.circle.fill")
-                    Text("Granted")
-                }
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.green)
+                StatusPill(text: "Granted", tone: .pass, systemImage: "checkmark")
             } else {
                 Button("Grant…") { action() }
-                    .buttonStyle(PillButtonStyle(tint: .blue))
+                    .buttonStyle(PillButtonStyle(kind: .primary, size: .small))
             }
         }
     }
 
     private func hotkeyRow(title: String, binding: Binding<HotkeyBinding>) -> some View {
         let taken = takenKeyCodes(excluding: binding.wrappedValue.keyCode)
-        return HStack {
-            Text(title).font(.system(size: 11.5))
-            Spacer()
-            Picker("", selection: Binding(
-                get: { binding.wrappedValue.keyCode },
-                set: { newValue in
-                    // Refuse keys owned by another global or a macro hotkey —
-                    // double-registering the same Carbon key breaks both.
-                    guard !taken.contains(newValue) else {
-                        state.statusMessage = "That key is already assigned."
-                        return
-                    }
-                    if let pair = fkeys.first(where: { $0.0 == newValue }) {
-                        binding.wrappedValue = HotkeyBinding(keyCode: pair.0, name: pair.1)
-                    }
-                }
-            )) {
+        return settingsRow(title) {
+            Menu {
                 ForEach(fkeys, id: \.0) { pair in
-                    Text(taken.contains(pair.0) ? "\(pair.1) (in use)" : pair.1)
-                        .tag(pair.0)
-                        .disabled(taken.contains(pair.0))
+                    Button {
+                        // Refuse keys owned by another global or a macro hotkey —
+                        // double-registering the same Carbon key breaks both.
+                        guard !taken.contains(pair.0) else {
+                            state.statusMessage = "That key is already assigned."
+                            return
+                        }
+                        binding.wrappedValue = HotkeyBinding(keyCode: pair.0, name: pair.1)
+                    } label: {
+                        if pair.0 == binding.wrappedValue.keyCode {
+                            Label(pair.1, systemImage: "checkmark")
+                        } else {
+                            Text(taken.contains(pair.0) ? "\(pair.1) (in use)" : pair.1)
+                        }
+                    }
+                    .disabled(taken.contains(pair.0))
                 }
+            } label: {
+                Text(binding.wrappedValue.name)
             }
-            .labelsHidden()
-            .frame(width: 110)
+            .pillMenu()
+            .accessibilityLabel("\(title) hotkey")
         }
-    }
-}
-
-// MARK: - Pill button style
-
-struct PillButtonStyle: ButtonStyle {
-    var tint: Color = .blue
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 5)
-            .prominentGlassCapsule(tint: tint)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
-            .offset(y: configuration.isPressed ? 1 : 0)
-            .brightness(configuration.isPressed ? -0.035 : 0)
-            .animation(.spring(response: 0.16, dampingFraction: 0.6), value: configuration.isPressed)
-            .interactiveLift3D(intensity: 0.78, cornerRadius: 999)
     }
 }

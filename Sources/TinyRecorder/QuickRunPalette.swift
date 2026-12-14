@@ -40,28 +40,26 @@ struct QuickRunPalette: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.16)
+            Color.black.opacity(0.4)
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onDismiss)
 
             VStack(spacing: 0) {
                 searchHeader
-                Divider()
+                Hairline()
                 resultsList
-                Divider()
+                Hairline()
                 keyboardFooter
             }
-            .frame(maxWidth: compact ? 370 : 520)
-            .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(Color(nsColor: .windowBackgroundColor))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.5)
-                    )
+            .frame(maxWidth: compact ? 370 : 540)
+            .background(Brand.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(Brand.line, lineWidth: 1)
             )
-            .shadow(color: .black.opacity(0.20), radius: 24, y: 10)
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .shadow(color: .black.opacity(0.45), radius: 40, y: 30)
             .padding(.horizontal, compact ? 14 : 24)
         }
         .onAppear {
@@ -82,14 +80,19 @@ struct QuickRunPalette: View {
     private var searchHeader: some View {
         HStack(spacing: 12) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(.secondary)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(Brand.muted)
                 .frame(width: 22)
                 .accessibilityHidden(true)
 
-            TextField("Search macros and commands", text: $query)
+            TextField(
+                "Search macros and commands",
+                text: $query,
+                prompt: Text("Search macros and commands").foregroundStyle(Brand.muted)
+            )
                 .textFieldStyle(.plain)
-                .font(.system(size: compact ? 14 : 15))
+                .typo(.list)
+                .foregroundStyle(Brand.ink)
                 .focused($queryFocused)
                 .onSubmit(activateSelected)
                 .onMoveCommand { direction in
@@ -104,7 +107,7 @@ struct QuickRunPalette: View {
                 Button { query = "" } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 13))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Brand.muted)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear Quick Run search")
@@ -113,24 +116,25 @@ struct QuickRunPalette: View {
             KeyCapView(text: "esc", size: .sm)
         }
         .padding(.horizontal, 16)
-        .frame(height: compact ? 56 : 62)
+        .frame(height: compact ? 54 : 58)
     }
 
     @ViewBuilder
     private var resultsList: some View {
         if entries.isEmpty {
-            VStack(spacing: 8) {
+            VStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 24, weight: .regular))
-                    .foregroundStyle(.tertiary)
-                    .padding(.bottom, 4)
+                    .font(.system(size: 22, weight: .regular))
+                    .foregroundStyle(Brand.muted)
+                    .padding(.bottom, 6)
                 Text("No match for “\(query)”")
-                    .font(.system(size: 13, weight: .semibold))
+                    .typo(.cardTitle)
+                    .foregroundStyle(Brand.ink)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
                 Text("Try a macro name, tag, or command.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
+                    .typo(.caption)
+                    .foregroundStyle(Brand.muted)
             }
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity)
@@ -138,7 +142,7 @@ struct QuickRunPalette: View {
         } else {
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(spacing: 4) {
+                    LazyVStack(spacing: 2) {
                         ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                             resultRow(entry, selected: index == selectedIndex)
                                 .id(entry.id)
@@ -164,47 +168,47 @@ struct QuickRunPalette: View {
         Button { activate(entry) } label: {
             HStack(spacing: 12) {
                 Image(systemName: entry.symbol)
-                    .font(.system(size: 17, weight: .medium))
+                    .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(entry.tint)
-                    .frame(width: 26, height: 28)
+                    .frame(width: 32, height: 32)
+                    .background(
+                        selected ? Brand.surface : Brand.surface2,
+                        in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    )
                     .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(entry.title)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(.primary)
+                        .typo(.control)
+                        .foregroundStyle(Brand.ink)
                         .lineLimit(1)
                     Text(entry.subtitle)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
+                        .typo(.caption)
+                        .foregroundStyle(Brand.muted)
                         .lineLimit(1)
                 }
 
                 Spacer(minLength: 4)
                 if let trailing = entry.trailing {
                     Text(trailing)
-                        .font(.system(size: 10, weight: .medium, design: .monospaced))
-                        .foregroundStyle(.secondary)
+                        .typo(.mono)
+                        .foregroundStyle(Brand.muted)
                         .fixedSize()
                 }
                 Image(systemName: "return")
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Brand.muted)
                     .frame(width: 14)
                     .opacity(selected ? 1 : 0)
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, 12)
-            .frame(height: compact ? 52 : 56)
+            .padding(.horizontal, 10)
+            .frame(height: compact ? 50 : 52)
             .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(selected ? Color.primary.opacity(0.08) : Color.clear)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(Color.primary.opacity(selected ? 0.08 : 0), lineWidth: 0.5)
-                    )
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(selected ? Brand.surface2 : Color.clear)
             )
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
@@ -220,19 +224,20 @@ struct QuickRunPalette: View {
             keyboardHint("↵", "Run")
             Spacer()
             Text(query.isEmpty ? "Recent & favorites" : "Search results")
-                .font(.system(size: 10))
-                .foregroundStyle(.secondary)
+                .typo(.caption)
+                .foregroundStyle(Brand.muted)
         }
         .padding(.horizontal, 16)
-        .frame(height: 38)
+        .frame(height: 40)
+        .background(Brand.surface3)
     }
 
     private func keyboardHint(_ key: String, _ label: String) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 6) {
             KeyCapView(text: key, size: .sm)
             Text(label)
-                .font(.system(size: 10))
-                .foregroundStyle(.secondary)
+                .typo(.caption)
+                .foregroundStyle(Brand.muted)
         }
     }
 
@@ -289,7 +294,7 @@ struct QuickRunPalette: View {
                 title: state.recordingCountdownActive ? "Cancel Recording" : (recorder.isRecording ? "Stop & Save Recording" : "Start Recording"),
                 subtitle: recorder.isRecording ? "Finish the live capture safely" : "Capture mouse and keyboard input",
                 symbol: recorder.isRecording ? "stop.fill" : "record.circle",
-                tint: Brand.red500,
+                tint: Brand.rec,
                 action: .record,
                 trailing: state.recordHotkey.name
             ),
@@ -298,7 +303,7 @@ struct QuickRunPalette: View {
                 title: "Import Macro…",
                 subtitle: "TinyRecorder, TinyTask, JSON, or text",
                 symbol: "square.and.arrow.down",
-                tint: .secondary,
+                tint: Brand.ink2,
                 action: .importFile,
                 trailing: "⌘O"
             ),
@@ -309,7 +314,7 @@ struct QuickRunPalette: View {
                 title: player.isPlaying ? "Stop Playback" : "Play Current Macro",
                 subtitle: library.currentMacro?.name ?? "Replay the current event buffer",
                 symbol: player.isPlaying ? "stop.fill" : "play.fill",
-                tint: player.isPlaying ? Brand.red500 : .secondary,
+                tint: player.isPlaying ? Brand.accent : Brand.ink2,
                 action: .play,
                 trailing: player.isPlaying ? state.stopHotkey.name : state.playHotkey.name
             ), at: 1)
@@ -320,7 +325,7 @@ struct QuickRunPalette: View {
                 title: "Open Current in Editor",
                 subtitle: library.currentMacro?.name ?? "Current macro",
                 symbol: "slider.horizontal.below.rectangle",
-                tint: .secondary,
+                tint: Brand.ink2,
                 action: .edit,
                 trailing: "⌥⌘E"
             ))
@@ -330,7 +335,7 @@ struct QuickRunPalette: View {
             title: "Settings…",
             subtitle: "Hotkeys, capture, playback, and appearance",
             symbol: "gearshape.fill",
-            tint: .secondary,
+            tint: Brand.ink2,
             action: .settings,
             trailing: "⌘,"
         ))

@@ -14,16 +14,16 @@ final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
         self.onClose = onClose
         let host = NSHostingController(
             rootView: WelcomeView(controller: controller, onDone: onDone)
-                .frame(width: 560, height: 520)
+                .frame(width: 600, height: 600)
         )
         let win = NSWindow(contentViewController: host)
         win.title = "Welcome to TinyRecorder"
-        win.setContentSize(NSSize(width: 560, height: 520))
+        win.setContentSize(NSSize(width: 600, height: 600))
         win.styleMask = [.titled, .closable, .fullSizeContentView]
         win.titlebarAppearsTransparent = true
         win.titleVisibility = .hidden
         win.isReleasedWhenClosed = false
-        win.backgroundColor = .clear
+        win.backgroundColor = Brand.bgNSColor
         win.center()
         super.init(window: win)
         win.delegate = self
@@ -55,6 +55,15 @@ private enum Step: Int, CaseIterable {
     case permissions
     case hotkeys
     case ready
+
+    var title: String {
+        switch self {
+        case .welcome:     return "Welcome"
+        case .permissions: return "Permissions"
+        case .hotkeys:     return "Hotkeys"
+        case .ready:       return "Ready"
+        }
+    }
 }
 
 private struct WelcomeView: View {
@@ -68,14 +77,12 @@ private struct WelcomeView: View {
 
     var body: some View {
         ZStack {
-            VisualEffectBackground(material: .windowBackground, blendingMode: .behindWindow)
+            Brand.bg
                 .ignoresSafeArea()
 
             VStack(spacing: 0) {
-                // Top progress bar
-                StepIndicator(current: step.rawValue + 1, total: Step.allCases.count)
-                    .padding(.top, 18)
-                    .padding(.bottom, 4)
+                StepIndicator(current: step)
+                    .padding(.top, 36)
 
                 Spacer(minLength: 0)
 
@@ -93,58 +100,48 @@ private struct WelcomeView: View {
                     insertion: .opacity.combined(with: .move(edge: .trailing)),
                     removal: .opacity.combined(with: .move(edge: .leading))
                 ))
-                .padding(.horizontal, 32)
+                .padding(.horizontal, 40)
 
                 Spacer(minLength: 0)
 
-                // Bottom controls
-                HStack {
+                // Bottom controls: one primary pill, on the right.
+                HStack(spacing: 8) {
                     if step != .welcome {
                         Button("Back") { withAnimation(.spring(response: 0.4)) { step = Step(rawValue: step.rawValue - 1) ?? .welcome } }
-                            .buttonStyle(.bordered)
-                            .controlSize(.large)
-                            .interactiveLift3D(intensity: 0.66, cornerRadius: 9)
+                            .buttonStyle(PillButtonStyle(size: .large))
                     }
                     Spacer()
                     if step == .ready {
                         Button {
                             onDone()
                         } label: {
-                            Text("Get Started").frame(minWidth: 140)
+                            Text("Get started").frame(minWidth: 110)
                         }
                         .keyboardShortcut(.defaultAction)
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                        .tint(.red)
-                        .interactiveLift3D(intensity: 0.78, cornerRadius: 9)
+                        .buttonStyle(PillButtonStyle(kind: .primary, size: .large))
                     } else {
                         // Never trap the user: permissions can be skipped and
                         // granted later from Settings.
                         if step == .permissions && !(accessibility && inputMonitoring) {
-                            Button("Skip for Now") {
+                            Button("Skip for now") {
                                 withAnimation(.spring(response: 0.4)) { step = .hotkeys }
                             }
-                            .buttonStyle(.bordered)
-                            .controlSize(.large)
-                            .interactiveLift3D(intensity: 0.66, cornerRadius: 9)
+                            .buttonStyle(PillButtonStyle(kind: .ghost, size: .large))
                         }
                         Button {
                             withAnimation(.spring(response: 0.4)) {
                                 step = Step(rawValue: step.rawValue + 1) ?? .ready
                             }
                         } label: {
-                            Text(nextLabel).frame(minWidth: 110)
+                            Text(nextLabel).frame(minWidth: 90)
                         }
                         .keyboardShortcut(.defaultAction)
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                        .tint(.red)
+                        .buttonStyle(PillButtonStyle(kind: .primary, size: .large))
                         .disabled(step == .permissions && !(accessibility && inputMonitoring))
-                        .interactiveLift3D(intensity: 0.78, cornerRadius: 9)
                     }
                 }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 18)
+                .padding(.horizontal, 28)
+                .padding(.bottom, 24)
             }
         }
         .onAppear { startRefresh() }
@@ -156,7 +153,7 @@ private struct WelcomeView: View {
         case .welcome:     return "Next"
         case .permissions: return (accessibility && inputMonitoring) ? "Continue" : "Waiting…"
         case .hotkeys:     return "Next"
-        case .ready:       return "Get Started"
+        case .ready:       return "Get started"
         }
     }
 
@@ -176,44 +173,31 @@ private struct WelcomeView: View {
 // MARK: - Steps
 
 private struct WelcomeStep: View {
-    @State private var bounce = false
-
     var body: some View {
         VStack(spacing: 18) {
-            BrandMark(size: 76)
-                .scaleEffect(bounce ? 1.0 : 0.85)
-                .animation(.spring(response: 0.6, dampingFraction: 0.55).delay(0.1), value: bounce)
-                .onAppear { bounce = true }
+            BrandMark(size: 72)
 
-            Text("Welcome to TinyRecorder")
-                .font(.system(size: 26, weight: .bold))
-            Text("The little macro recorder for macOS that's quietly doing your repetitive work.")
-                .font(.system(size: 13))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 380)
+            StepHeading(
+                title: "Welcome to TinyRecorder",
+                text: "The little macro recorder for macOS that's quietly doing your repetitive work."
+            )
 
-            VStack(alignment: .leading, spacing: 12) {
-                FeatureRow(icon: "wave.3.right", tint: .red,
+            VStack(alignment: .leading, spacing: 0) {
+                FeatureRow(icon: "wave.3.right",
                            title: "Capture anything",
                            subtitle: "Mouse clicks, drags, scrolls, and the keyboard.")
-                FeatureRow(icon: "infinity", tint: .green,
+                Hairline(soft: true)
+                FeatureRow(icon: "infinity",
                            title: "Replay on demand",
                            subtitle: "Once, N times, or forever — at any speed.")
-                FeatureRow(icon: "keyboard", tint: .blue,
+                Hairline(soft: true)
+                FeatureRow(icon: "keyboard",
                            title: "Trigger from anywhere",
                            subtitle: "Assign a global hotkey to any macro.")
             }
-            .padding(16)
-            .frame(maxWidth: 420)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color.primary.opacity(0.04))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.5)
-                    )
-            )
+            .padding(.horizontal, 16)
+            .frame(maxWidth: 440)
+            .cardSurface()
         }
     }
 }
@@ -225,17 +209,12 @@ private struct PermissionsStep: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            Image(systemName: "lock.shield.fill")
-                .font(.system(size: 56, weight: .light))
-                .foregroundStyle(.tint)
+            StepSymbol(systemName: "lock.shield")
 
-            Text("Two quick permissions")
-                .font(.system(size: 22, weight: .bold))
-            Text("macOS requires explicit consent to capture and post input events. We never see what you type or click outside of recordings you initiate.")
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 440)
+            StepHeading(
+                title: "Two quick permissions",
+                text: "macOS requires explicit consent to capture and post input events. We never see what you type or click outside of recordings you initiate."
+            )
 
             VStack(spacing: 10) {
                 PermissionCard(
@@ -261,31 +240,29 @@ private struct HotkeysStep: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            Image(systemName: "keyboard.fill")
-                .font(.system(size: 56, weight: .light))
-                .foregroundStyle(.tint)
+            StepSymbol(systemName: "keyboard")
 
-            Text("Global hotkeys")
-                .font(.system(size: 22, weight: .bold))
-            Text("Trigger recording, stop, and play from any app — without bringing TinyRecorder to the front. You can change these in Preferences.")
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 440)
+            StepHeading(
+                title: "Global hotkeys",
+                text: "Trigger recording, stop, and play from any app — without bringing TinyRecorder to the front. You can change these in Preferences."
+            )
 
-            VStack(spacing: 10) {
-                HotkeyExplain(label: "Record / Stop", binding: controller.state.recordHotkey, tint: .red, systemImage: "record.circle")
-                HotkeyExplain(label: "Stop everything", binding: controller.state.stopHotkey, tint: .orange, systemImage: "stop.circle")
-                HotkeyExplain(label: "Play current", binding: controller.state.playHotkey, tint: .green, systemImage: "play.circle")
+            VStack(alignment: .leading, spacing: 0) {
+                HotkeyExplain(label: "Record / Stop", binding: controller.state.recordHotkey, systemImage: "record.circle")
+                Hairline(soft: true)
+                HotkeyExplain(label: "Stop everything", binding: controller.state.stopHotkey, systemImage: "stop.circle")
+                Hairline(soft: true)
+                HotkeyExplain(label: "Play current", binding: controller.state.playHotkey, systemImage: "play.circle")
             }
+            .padding(.horizontal, 16)
             .frame(maxWidth: 440)
+            .cardSurface()
 
-            Text("Pro tip: each saved macro can also have its OWN hotkey from the card menu — set one and that macro plays from anywhere.")
-                .font(.system(size: 11))
-                .foregroundStyle(.tertiary)
+            Text("Each saved macro can also have its own hotkey from the card menu — set one and that macro plays from anywhere.")
+                .typo(.caption)
+                .foregroundStyle(Brand.muted)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 440)
-                .padding(.top, 4)
         }
     }
 }
@@ -304,81 +281,115 @@ private struct ReadyStep: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            ZStack {
-                Circle()
-                    .fill(LinearGradient(colors: [.green.opacity(0.5), .green.opacity(0.2)],
-                                         startPoint: .top, endPoint: .bottom))
-                    .frame(width: 84, height: 84)
-                Image(systemName: "checkmark")
-                    .font(.system(size: 38, weight: .heavy))
-                    .foregroundStyle(.white)
-            }
-            Text("You're all set")
-                .font(.system(size: 22, weight: .bold))
-            Text(countdownSentence)
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 440)
+            Image(systemName: "checkmark")
+                .font(.system(size: 26, weight: .semibold))
+                .foregroundStyle(Brand.pass)
+                .frame(width: 72, height: 72)
+                .background(Brand.passBg, in: Circle())
+
+            StepHeading(title: "You're all set", text: countdownSentence)
 
             HStack(spacing: 8) {
                 KeyCapView(text: controller.state.recordHotkey.name)
                 Text("to record · ")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
                 KeyCapView(text: controller.state.playHotkey.name)
                 Text("to play · ")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
                 KeyCapView(text: controller.state.stopHotkey.name)
                 Text("to stop")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
             }
-            .padding(.top, 6)
+            .typo(.caption)
+            .foregroundStyle(Brand.muted)
+            .padding(.top, 4)
         }
     }
 }
 
 // MARK: - Pieces
 
+/// Where you are in the flow: done steps in ink, the current one an ink pill.
 private struct StepIndicator: View {
-    let current: Int
-    let total: Int
+    let current: Step
+
     var body: some View {
         HStack(spacing: 6) {
-            ForEach(1...total, id: \.self) { i in
-                Capsule()
-                    .fill(i <= current ? Color.red : Color.primary.opacity(0.15))
-                    .frame(width: i == current ? 24 : 10, height: 5)
-                    .animation(.spring(response: 0.4, dampingFraction: 0.7), value: current)
+            ForEach(Step.allCases, id: \.rawValue) { step in
+                let now = step == current
+                let done = step.rawValue < current.rawValue
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(now ? Brand.onInk : (done ? Brand.ink : Brand.line))
+                        .frame(width: 6, height: 6)
+                    Text(step.title)
+                        .typo(.pill)
+                        .foregroundStyle(now ? Brand.onInk : (done ? Brand.ink : Brand.muted))
+                }
+                .padding(.horizontal, 11)
+                .frame(height: 26)
+                .background(now ? Brand.ink : Brand.surface2, in: Capsule())
             }
+        }
+        .animation(Brand.spring, value: current)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Step \(current.rawValue + 1) of \(Step.allCases.count): \(current.title)")
+    }
+}
+
+/// The symbol above a step's heading, on a quiet tile.
+private struct StepSymbol: View {
+    let systemName: String
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.system(size: 28, weight: .regular))
+            .foregroundStyle(Brand.ink)
+            .frame(width: 72, height: 72)
+            .background(Brand.surface2, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+private struct StepHeading: View {
+    let title: String
+    let text: String
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Text(title)
+                .typo(.title)
+                .foregroundStyle(Brand.ink)
+            Text(text)
+                .typo(.list)
+                .foregroundStyle(Brand.muted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 440)
         }
     }
 }
 
 private struct FeatureRow: View {
     let icon: String
-    let tint: Color
     let title: String
     let subtitle: String
 
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 28, height: 28)
-                .background(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(tint.opacity(0.15))
-                )
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(Brand.ink)
+                .frame(width: 32, height: 32)
+                .background(Brand.surface2, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 12.5, weight: .semibold))
-                Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary)
+                Text(title)
+                    .typo(.control)
+                    .foregroundStyle(Brand.ink)
+                Text(subtitle)
+                    .typo(.caption)
+                    .foregroundStyle(Brand.muted)
             }
             Spacer()
         }
+        .padding(.vertical, 12)
     }
 }
 
@@ -390,65 +401,52 @@ private struct PermissionCard: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(granted ? Color.green.opacity(0.15) : Color.orange.opacity(0.15))
-                Image(systemName: granted ? "checkmark" : "exclamationmark")
-                    .font(.system(size: 13, weight: .heavy))
-                    .foregroundStyle(granted ? .green : .orange)
-            }
-            .frame(width: 28, height: 28)
+            Image(systemName: granted ? "checkmark" : "exclamationmark")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(granted ? Brand.pass : Brand.maybe)
+                .frame(width: 28, height: 28)
+                .background(granted ? Brand.passBg : Brand.maybeBg, in: Circle())
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 12.5, weight: .semibold))
-                Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary)
+                Text(title)
+                    .typo(.control)
+                    .foregroundStyle(Brand.ink)
+                Text(subtitle)
+                    .typo(.caption)
+                    .foregroundStyle(Brand.muted)
             }
             Spacer()
-            Button(granted ? "Granted" : "Open Settings", action: action)
-                .controlSize(.small)
-                .disabled(granted)
-                .interactiveLift3D(intensity: 0.58, cornerRadius: 7)
+            if granted {
+                StatusPill(text: "Granted", tone: .pass)
+            } else {
+                Button("Open Settings", action: action)
+                    .buttonStyle(PillButtonStyle(size: .small))
+            }
         }
-        .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color.primary.opacity(0.04))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
-                )
-        )
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .cardSurface()
     }
 }
 
 private struct HotkeyExplain: View {
     let label: String
     let binding: HotkeyBinding
-    let tint: Color
     let systemImage: String
 
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: systemImage)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 28, height: 28)
-                .background(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(tint.opacity(0.15))
-                )
-            Text(label).font(.system(size: 12.5, weight: .medium))
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(Brand.ink)
+                .frame(width: 32, height: 32)
+                .background(Brand.surface2, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            Text(label)
+                .typo(.control)
+                .foregroundStyle(Brand.ink)
             Spacer()
             KeyCapView(text: binding.name)
         }
-        .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color.primary.opacity(0.04))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
-                )
-        )
+        .padding(.vertical, 12)
     }
 }

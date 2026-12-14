@@ -32,9 +32,9 @@ struct ActivityCenterView: View {
 
     private var tint: Color {
         switch mode {
-        case .countdown: return Brand.sigAmber
-        case .recording: return Brand.red500
-        case .playback:  return cardAccentColor(for: macro?.accent)
+        case .countdown: return Brand.ink
+        case .recording: return Brand.rec
+        case .playback:  return Brand.accent
         }
     }
 
@@ -67,17 +67,17 @@ struct ActivityCenterView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 activityIcon
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: compact ? 13 : 14, weight: .semibold))
-                        .foregroundStyle(.primary)
+                        .typo(.cardTitle)
+                        .foregroundStyle(Brand.ink)
                         .lineLimit(1)
                     Text(subtitle)
-                        .font(.system(size: compact ? 11 : 12))
-                        .foregroundStyle(.secondary)
+                        .typo(.caption)
+                        .foregroundStyle(Brand.muted)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -102,71 +102,73 @@ struct ActivityCenterView: View {
                 }
             }
         }
-        .padding(compact ? 13 : 16)
-        .background(activityBackground)
+        .padding(compact ? 14 : 16)
+        .cardSurface()
         .accessibilityElement(children: .contain)
     }
 
     private var primaryDetailLabel: some View {
         Text(primaryDetail)
-            .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(.secondary)
+            .typo(.caption)
+            .foregroundStyle(Brand.ink2)
             .monospacedDigit()
             .contentTransition(reduceMotion ? .identity : .numericText())
     }
 
     private var secondaryDetailLabel: some View {
         Text(secondaryDetail)
-            .font(.system(size: 11))
-            .foregroundStyle(.secondary)
+            .typo(.caption)
+            .foregroundStyle(Brand.muted)
             .monospacedDigit()
             .contentTransition(reduceMotion ? .identity : .numericText())
     }
 
+    /// Recording and playback are live, so they get the orb, its strands in
+    /// `rec` or `accent`. The countdown is only a wait.
     private var activityIcon: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(tint.opacity(0.10))
-            if mode == .recording {
-                RecDot(size: 9, color: tint)
+        Group {
+            if mode == .countdown {
+                Image(systemName: "timer")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Brand.ink)
+                    .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
+                    .frame(width: 40, height: 40)
+                    .background(Brand.surface2, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             } else {
-                Image(systemName: activitySymbol)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(tint)
-                    .symbolEffect(.pulse, options: .repeating, isActive: mode == .countdown && !reduceMotion)
+                DotOrb(size: 40, level: mode == .recording ? 0.6 : 0.35, active: true, tint: tint)
             }
         }
-        .frame(width: 34, height: 34)
         .accessibilityHidden(true)
-    }
-
-    private var activitySymbol: String {
-        switch mode {
-        case .countdown: return "timer"
-        case .recording: return "record.circle.fill"
-        case .playback:  return macro?.icon ?? "play.fill"
-        }
     }
 
     @ViewBuilder
     private var controls: some View {
         HStack(spacing: 6) {
             if mode == .recording {
-                activityButton(
-                    symbol: "trash",
-                    help: "Discard recording",
-                    tint: .secondary,
-                    action: controller.cancelRecording
-                )
+                Button(action: controller.cancelRecording) {
+                    Image(systemName: "trash")
+                }
+                .buttonStyle(IconButtonStyle(diameter: 32))
+                .help("Discard recording")
+                .accessibilityLabel("Discard recording")
             }
-            activityButton(
-                symbol: mode == .countdown ? "xmark" : "stop.fill",
-                help: primaryControlHelp,
-                tint: mode == .recording ? Brand.red500 : .secondary
-            ) {
+            Button {
                 if mode == .playback { controller.stopAll() }
                 else { controller.toggleRecording() }
+            } label: {
+                Image(systemName: mode == .countdown ? "xmark" : "stop.fill")
             }
+            .buttonStyle(IconButtonStyle(diameter: 32, tone: stopTone))
+            .help(primaryControlHelp)
+            .accessibilityLabel(primaryControlHelp)
+        }
+    }
+
+    private var stopTone: IconButtonStyle.Tone {
+        switch mode {
+        case .countdown: return .standard
+        case .recording: return .danger
+        case .playback:  return .playing
         }
     }
 
@@ -176,37 +178,6 @@ struct ActivityCenterView: View {
         case .recording: return "Stop and save recording"
         case .playback:  return "Stop playback"
         }
-    }
-
-    private func activityButton(
-        symbol: String,
-        help: String,
-        tint: Color,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 32, height: 32)
-                .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(Color.primary.opacity(0.06))
-                )
-                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .help(help)
-        .accessibilityLabel(help)
-    }
-
-    private var activityBackground: some View {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(Color(nsColor: .controlBackgroundColor))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
-            )
     }
 
     private var primaryDetail: String {
@@ -270,8 +241,8 @@ private struct ActivityProgressBar: View {
         GeometryReader { geometry in
             let width = geometry.size.width
             ZStack(alignment: .leading) {
-                Capsule(style: .continuous)
-                    .fill(tint.opacity(0.12))
+                Capsule()
+                    .fill(Brand.surface2)
 
                 if let value {
                     let clamped = max(0, min(1, value))
@@ -290,12 +261,12 @@ private struct ActivityProgressBar: View {
                     }
                 }
             }
-            .clipShape(Capsule(style: .continuous))
+            .clipShape(Capsule())
         }
     }
 
     private var progressFill: some View {
-        Capsule(style: .continuous)
+        Capsule()
             .fill(tint)
     }
 }

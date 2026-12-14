@@ -149,28 +149,36 @@ final class CountdownModel: ObservableObject {
 private struct CountdownView: View {
     @ObservedObject var model: CountdownModel
     @State private var pulse = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
-            // The host NSGlassEffectView provides the glass disc; no material here.
+            // The host window supplies the blur; this is the glass over it.
             Circle()
-                .strokeBorder(Color.red.opacity(0.55), lineWidth: 3)
-                .scaleEffect(pulse ? 1.04 : 1.0)
-                .opacity(pulse ? 0.0 : 1.0)
-                .animation(.easeOut(duration: 0.7).repeatForever(autoreverses: false), value: pulse)
-            VStack(spacing: 4) {
-                Text("\(model.remaining)")
-                    .font(.system(size: 130, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.primary)
-                    .contentTransition(.numericText(countsDown: true))
+                .fill(Brand.glass)
+            Circle()
+                .strokeBorder(Brand.glassLine, lineWidth: 1)
+            if !reduceMotion {
+                Circle()
+                    .strokeBorder(Brand.rec, lineWidth: 2)
+                    .scaleEffect(pulse ? 1.04 : 1.0)
+                    .opacity(pulse ? 0.0 : 1.0)
+                    .animation(.easeOut(duration: 0.7).repeatForever(autoreverses: false), value: pulse)
+            }
+            VStack(spacing: 0) {
                 Text("RECORDING IN")
-                    .font(.system(size: 11, weight: .heavy, design: .rounded))
-                    .tracking(2.0)
-                    .foregroundStyle(.secondary)
+                    .typo(.monoLabel)
+                    .foregroundStyle(Brand.onGlassMuted)
+                Text("\(model.remaining)")
+                    .typo(.countdown)
+                    .foregroundStyle(Brand.onGlass)
+                    .contentTransition(.numericText(countsDown: true))
             }
             .padding(20)
         }
         .frame(width: 280, height: 280)
+        // Glass floats over the desktop, so it is dark in both themes.
+        .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Recording starts in \(model.remaining) seconds")
         .onAppear { pulse = true }
